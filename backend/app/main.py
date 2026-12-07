@@ -4,10 +4,16 @@ Base URL (dev): http://127.0.0.1:8000
 API base:       http://127.0.0.1:8000/api/v1
 Swagger docs:   http://127.0.0.1:8000/docs
 Media:          http://127.0.0.1:8000/media/<type>/<filename> (Range supported)
+
+Media files live on the configured storage backend (local disk by
+default, Cloudflare R2 when STORAGE_BACKEND=r2 — see app/storage.py).
+The logical paths in the database never change; only the backend does.
 """
+import mimetypes
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
@@ -15,12 +21,22 @@ from sqlalchemy import text
 from .config import settings
 from .database import engine
 from .routers import admin, auth_routes, files, public, uploads_routes
-from .uploads import SECTIONS, RangeFileResponse, media_path
+from .storage import get_storage, logical_to_key, storage_range_response
+from .uploads import SECTIONS, validate_media_name
+
+@asynccontextmanager
+async def lifespan(_app):
+    # Fail loudly at startup when STORAGE_BACKEND=r2 is misconfigured
+    # (missing R2 env vars) instead of failing on the first upload.
+    get_storage()
+    yield
+
 
 app = FastAPI(
     title="Maktabah Al-Irshad API",
     description="Backend for the Maktabah Al-Irshad app (MEEM ONLINE ACADEMY).",
     version="1.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -65,22 +81,38 @@ def health():
 
 
 @app.get("/media/{upload_type}/{filename}")
-def serve_media(upload_type: str, filename: str):
-    """Serve an uploaded file with HTTP Range support (206 Partial Content)."""
-    path = media_path(upload_type, filename)
-    return RangeFileResponse(path)
+def serve_media(upload_type: str, filename: str, request: Request):
+    """Serve an uploaded file with HTTP Range support (206 Partial Content).
+    Served from the configured storage backend (local disk or R2)."""
+    key = validate_media_name(upload_type, filename)
+    return _serve_logical(f"uploads/{key}", request)
 
 
 @app.get("/media/files/{section}/{subpath:path}")
-def serve_bulk_media(section: str, subpath: str):
+def serve_bulk_media(section: str, subpath: str, request: Request):
     """Serve a bulk-uploaded file (stored under uploads/<section>/ with
-    preserved subfolders), with HTTP Range support."""
-    from fastapi import HTTPException
-
+    preserved subfolders), with HTTP Range support. Served from the
+    configured storage backend (local disk or R2)."""
     if section not in SECTIONS:
         raise HTTPException(status_code=404, detail="Unknown section")
-    root = (settings.UPLOAD_DIR / section).resolve()
-    path = (root / subpath).resolve()
-    if root not in path.parents or not path.is_file():
+    if not subpath or subpath.startswith("/") or ".." in subpath.split("/"):
+        raise HTTPException(status_code=400, detail="Invalid path")
+    return _serve_logical(f"uploads/{section}/{subpath}", request)
+
+
+def _serve_logical(logical_path: str, request: Request):
+    """Resolve a logical DB path ('uploads/...') on the storage backend
+    and stream it with Range support."""
+    storage = get_storage()
+    obj = storage.head(logical_to_key(logical_path))
+    if obj is None:
         raise HTTPException(status_code=404, detail="File not found")
-    return RangeFileResponse(path)
+    media_type = (
+        obj.content_type
+        or mimetypes.guess_type(logical_path)[0]
+        or "application/octet-stream"
+    )
+    return storage_range_response(
+        storage, obj.key, obj.size, media_type,
+        request.headers.get("range"),
+    )

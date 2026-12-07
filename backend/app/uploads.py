@@ -13,35 +13,44 @@ from fastapi import HTTPException, UploadFile, status
 from starlette.responses import Response
 
 from .config import settings
+from .storage import (
+    check_storage_capacity,
+    get_storage,
+    key_to_logical,
+    parse_http_range,
+)
 
 MB = 1024 * 1024
 
 # type -> (allowed extensions, allowed MIME prefixes, max bytes)
+# Limits (documented in DEPLOYMENT.md): audio 200 MB, video 500 MB,
+# PDFs 200 MB, images 20 MB. Enforced while streaming; oversize uploads
+# are rejected with 413 before anything is stored.
 UPLOAD_TYPES: dict[str, tuple[set[str], set[str], int]] = {
-    "audio": ({".mp3", ".m4a", ".wav", ".ogg", ".aac"}, {"audio/"}, 50 * MB),
+    "audio": ({".mp3", ".m4a", ".wav", ".ogg", ".aac"}, {"audio/"}, 200 * MB),
     "video": (
         {".mp4", ".webm", ".mov", ".mkv"},
         {"video/"},
         500 * MB,
     ),
-    "book_pdf": ({".pdf"}, {"application/pdf"}, 100 * MB),
+    "book_pdf": ({".pdf"}, {"application/pdf"}, 200 * MB),
     "cover": (
         {".jpg", ".jpeg", ".png", ".webp"},
         {"image/jpeg", "image/png", "image/webp"},
-        10 * MB,
+        20 * MB,
     ),
-    "article_pdf": ({".pdf"}, {"application/pdf"}, 100 * MB),
+    "article_pdf": ({".pdf"}, {"application/pdf"}, 200 * MB),
     "testimonial_photo": (
         {".jpg", ".jpeg", ".png", ".webp"},
         {"image/jpeg", "image/png", "image/webp"},
-        10 * MB,
+        20 * MB,
     ),
     "biography_photo": (
         {".jpg", ".jpeg", ".png", ".webp"},
         {"image/jpeg", "image/png", "image/webp"},
-        10 * MB,
+        20 * MB,
     ),
-    "biography_pdf": ({".pdf"}, {"application/pdf"}, 100 * MB),
+    "biography_pdf": ({".pdf"}, {"application/pdf"}, 200 * MB),
 }
 
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
@@ -78,43 +87,84 @@ def validate_upload(upload_type: str, file: UploadFile) -> tuple[str, int]:
 
 
 def store_upload(upload_type: str, file: UploadFile, ext: str, max_bytes: int) -> dict:
-    """Stream the upload to disk with a generated safe name; enforce the cap."""
+    """Store a single upload on the configured storage backend.
+
+    Stages to a temp file first (streaming + SHA-256 + size cap), probes
+    audio/video duration from the staged file, then moves/uploads it to
+    its final location. The returned file_path is the logical DB path
+    ('uploads/<type>/<uuid><ext>') — unchanged by the backend.
+    Raises 413 when the R2 free allowance is fully used."""
+    check_storage_capacity()
+    tmp_path, sha256, size = stage_upload(file, max_bytes)
+    duration = None
+    if upload_type in ("audio", "video"):
+        duration = probe_duration(tmp_path)
     safe_name = f"{uuid.uuid4().hex}{ext}"
-    dest_dir = settings.UPLOAD_DIR / upload_type
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    dest = dest_dir / safe_name
-    written = 0
-    with dest.open("wb") as out:
-        while True:
-            chunk = file.file.read(1024 * 1024)
-            if not chunk:
-                break
-            written += len(chunk)
-            if written > max_bytes:
-                out.close()
-                dest.unlink(missing_ok=True)
-                raise HTTPException(
-                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                    detail=f"File exceeds {max_bytes // MB} MB limit for {upload_type}",
-                )
-            out.write(chunk)
-    rel_path = f"uploads/{upload_type}/{safe_name}"
+    logical = store_final_file(f"{upload_type}/{safe_name}", tmp_path,
+                               file.content_type)
     return {
-        "file_path": rel_path,
+        "file_path": logical,
         "filename": safe_name,
-        "file_size": written,
+        "file_size": size,
         "mime": file.content_type,
+        "sha256": sha256,
+        "duration_seconds": duration,
     }
 
 
-def media_path(upload_type: str, filename: str) -> Path:
-    """Resolve a media file, rejecting path traversal."""
+def store_final_file(key_path: str, tmp_path: Path, content_type: str | None) -> str:
+    """Move/upload a staged temp file to its final location on the
+    configured storage backend. key_path is relative, e.g.
+    'audio/<uuid>.mp3' or 'books/Vol-1/x.pdf' (no 'uploads/' prefix).
+    Appends -2/-3 before the extension when the name is taken.
+    Returns the logical DB path 'uploads/<key_path>'."""
+    storage = get_storage()
+    key = key_path
+    if storage.exists(key):
+        stem, suffix = Path(key).stem, Path(key).suffix
+        parent = str(Path(key).parent)
+        n = 2
+        while True:
+            candidate = (
+                f"{parent}/{stem}-{n}{suffix}"
+                if parent != "." else f"{stem}-{n}{suffix}"
+            )
+            if not storage.exists(candidate):
+                key = candidate
+                break
+            n += 1
+    storage.put_file(tmp_path, key, content_type or "application/octet-stream")
+    return key_to_logical(key)
+
+
+def finalize_upload(section: str, rel_path: str, tmp_path: Path,
+                    content_type: str | None) -> tuple[str, str]:
+    """Finalize a staged file into uploads/<section>/<rel_path> on the
+    configured storage backend. Returns (logical_path, final_rel_path);
+    final_rel_path may carry a -2/-3 suffix when the name was taken."""
+    logical = store_final_file(
+        f"{SECTION_DIRS[section]}/{rel_path}", tmp_path, content_type
+    )
+    prefix = f"uploads/{SECTION_DIRS[section]}/"
+    return logical, logical[len(prefix):]
+
+
+def validate_media_name(upload_type: str, filename: str) -> str:
+    """Validate a /media/<type>/<filename> request (type + filename only,
+    no existence check). Returns the storage key '<type>/<filename>'."""
     if upload_type not in UPLOAD_TYPES:
         raise HTTPException(status_code=404, detail="Unknown media type")
     clean = _SAFE_NAME.sub("", filename)
     if clean != filename or ".." in filename or "/" in filename:
         raise HTTPException(status_code=400, detail="Invalid filename")
-    path = settings.UPLOAD_DIR / upload_type / filename
+    return f"{upload_type}/{filename}"
+
+
+def media_path(upload_type: str, filename: str) -> Path:
+    """Resolve a media file on LOCAL disk, rejecting path traversal.
+    Local-backend only; the R2 path resolves through storage.head()."""
+    key = validate_media_name(upload_type, filename)
+    path = settings.UPLOAD_DIR / key
     if not path.is_file():
         raise HTTPException(status_code=404, detail="File not found")
     return path
@@ -208,9 +258,11 @@ def hash_fileobj(fileobj, max_bytes: int) -> tuple[str, int]:
 def stage_upload(file: UploadFile, max_bytes: int) -> tuple[Path, str, int]:
     """Stream an upload to a temp file under uploads/.tmp while hashing it.
     Returns (temp_path, sha256, size_bytes). Caller moves the temp file
-    into place (or deletes it on duplicate/error)."""
+    into place (or deletes it on duplicate/error). Raises 413 when the
+    R2 free allowance is fully used."""
     import hashlib
 
+    check_storage_capacity()
     tmp_dir = settings.UPLOAD_DIR / ".tmp"
     tmp_dir.mkdir(parents=True, exist_ok=True)
     tmp_path = tmp_dir / f"{uuid.uuid4().hex}.tmp"
@@ -232,26 +284,6 @@ def stage_upload(file: UploadFile, max_bytes: int) -> tuple[Path, str, int]:
             digest.update(chunk)
             out.write(chunk)
     return tmp_path, digest.hexdigest(), written
-
-
-def finalize_staged_file(section: str, rel_path: str, tmp_path: Path) -> Path:
-    """Move a staged temp file into uploads/<section>/<rel_path>. If a file
-    with different content already sits there, append -2, -3, ... before
-    the extension. Returns the final absolute path."""
-    dest_dir = settings.UPLOAD_DIR / SECTION_DIRS[section]
-    dest = dest_dir / rel_path
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists():
-        stem, suffix = dest.stem, dest.suffix
-        n = 2
-        while True:
-            candidate = dest.parent / f"{stem}-{n}{suffix}"
-            if not candidate.exists():
-                dest = candidate
-                break
-            n += 1
-    tmp_path.replace(dest)
-    return dest
 
 
 def disk_path_for_stored(file_path: str) -> Path | None:
@@ -362,16 +394,7 @@ class RangeFileResponse(Response):
         )(scope, receive, send)
 
     def _parse_range(self, header: str):
-        m = re.match(r"bytes=(\d*)-(\d*)$", header.strip())
-        if not m:
+        parsed = parse_http_range(header, self.size)
+        if parsed is None:
             return None, None
-        start_s, end_s = m.groups()
-        if start_s == "" and end_s == "":
-            return None, None
-        if start_s == "":
-            # suffix range: last N bytes
-            n = int(end_s)
-            return max(self.size - n, 0), self.size - 1
-        start = int(start_s)
-        end = int(end_s) if end_s else None
-        return start, end
+        return parsed

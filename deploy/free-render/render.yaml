@@ -1,8 +1,16 @@
 # Maktabah Al-Irshad — Render free tier (Blueprint).
-# Deploy: push this repo to GitHub, then in Render: New -> Blueprint -> pick the repo.
-# WARNINGS (read README.md in this folder first): the free Postgres database
-# is time-limited and deleted; the filesystem is ephemeral, so uploaded
-# files are lost on restart. This is a TEST setup, not a permanent home.
+# Architecture: Render free web service (FastAPI) + Neon free PostgreSQL
+# (DATABASE_URL, supplied by the owner) + Cloudflare R2 free object
+# storage (STORAGE_BACKEND=r2). NO Render Postgres: the free Render
+# database expires 30 days after creation and is then deleted, so the
+# database lives on Neon instead (free, permanent).
+#
+# Deploy: push this repo to GitHub, then in Render: New -> Blueprint ->
+# pick the repo. Render prompts for every `sync: false` value ONCE at
+# Blueprint creation (it never syncs secrets from the repo). Nothing
+# here contains a real credential — all secrets are entered by the
+# owner in the Render dashboard. See README.md in this folder for the
+# exact click-by-click setup (Neon + R2 + Render) and verification.
 services:
   - type: web
     name: maktabah-api
@@ -11,10 +19,11 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
+      - key: STORAGE_BACKEND
+        value: r2
       - key: DATABASE_URL
-        fromDatabase:
-          name: maktabah-db
-          property: connectionString
+        sync: false
+        description: "Neon free PostgreSQL connection string (pooled). Paste as-is from the Neon dashboard, e.g. postgresql://USER:PASSWORD@HOST-pooler.REGION.aws.neon.tech/DBNAME?sslmode=require&channel_binding=require"
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_USERNAME
@@ -23,6 +32,20 @@ services:
         value: https://alquraninstitute.github.io,https://maktabah-api.onrender.com
       - key: UPLOAD_DIR
         value: /app/backend/uploads
-databases:
-  - name: maktabah-db
-    plan: free
+      - key: R2_ACCOUNT_ID
+        sync: false
+        description: "Cloudflare account ID (R2 dashboard, right sidebar)."
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+        description: "R2 API token access key ID (Object Read & Write token, scoped to the bucket)."
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+        description: "R2 API token secret access key — shown ONCE when the token is created. Save it immediately."
+      - key: R2_BUCKET
+        sync: false
+        description: "R2 bucket name, e.g. maktabah-al-irshad."
+      # R2_ENDPOINT is optional: the app builds
+      # https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com automatically.
+      # R2_STORAGE_LIMIT_BYTES defaults to 10 GB (the R2 free allowance);
+      # uploads are rejected (413) at 100%, so the allowance is never
+      # exceeded by uploads.

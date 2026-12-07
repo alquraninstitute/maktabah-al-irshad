@@ -59,6 +59,26 @@ class Settings:
         ).split(",")
         if o.strip()
     ]
+    # ---- object storage (see app/storage.py) ----
+    # "local" (default): files live on disk under UPLOAD_DIR.
+    # "r2": files live in Cloudflare R2 (S3-compatible API).
+    STORAGE_BACKEND: str = os.environ.get("STORAGE_BACKEND", "local").strip().lower()
+    R2_ACCOUNT_ID: str = os.environ.get("R2_ACCOUNT_ID", "")
+    R2_ACCESS_KEY_ID: str = os.environ.get("R2_ACCESS_KEY_ID", "")
+    R2_SECRET_ACCESS_KEY: str = os.environ.get("R2_SECRET_ACCESS_KEY", "")
+    R2_BUCKET: str = os.environ.get("R2_BUCKET", "")
+    # Optional override; default is https://<account>.r2.cloudflarestorage.com
+    R2_ENDPOINT: str = os.environ.get("R2_ENDPOINT", "")
+    # R2 free allowance (verified 2026-12-07, developers.cloudflare.com/r2/pricing):
+    # 10 GB-month storage / month, 1M Class A ops, 10M Class B ops, free egress.
+    # Uploads are rejected (413) when usage reaches this limit, so the free
+    # allowance is never exceeded by uploads.
+    R2_STORAGE_LIMIT_BYTES: int = int(
+        os.environ.get("R2_STORAGE_LIMIT_BYTES", str(10 * 1024 ** 3))
+    )
+    R2_USAGE_CACHE_SECONDS: int = int(
+        os.environ.get("R2_USAGE_CACHE_SECONDS", "600")
+    )
 
 
 settings = Settings()

@@ -72,16 +72,28 @@ Editor = Depends(require_editor)
 def _fill_duration(db, model, item_id: int, force: bool = False):
     """Fill duration_seconds from the stored audio/video file via ffprobe
     when it is missing (or when force=True and the file was just changed).
-    Fail soft: leaves the value null when probing fails."""
+    Fail soft: leaves the value null when probing fails. On the R2 backend
+    the object is fetched to a temp file first (deleted afterwards)."""
     row = db.get(model, item_id)
     if row is None or not row.file_path:
         return
     if row.duration_seconds is not None and not force:
         return
+    duration = None
     path = disk_path_for_stored(row.file_path)
-    if path is None or not path.is_file():
-        return
-    duration = probe_duration(path)
+    if path is not None and path.is_file():
+        duration = probe_duration(path)
+    else:
+        try:
+            from ..storage import get_storage, logical_to_key
+
+            tmp = get_storage().fetch_to_temp(logical_to_key(row.file_path))
+            try:
+                duration = probe_duration(tmp)
+            finally:
+                tmp.unlink(missing_ok=True)
+        except Exception:  # noqa: BLE001 - fail soft by design
+            return
     if duration is not None:
         row.duration_seconds = duration
         db.commit()
@@ -134,7 +146,46 @@ def admin_stats(db: Session = Depends(get_db), _admin: User = Editor):
         "biography_attachments": counts(BiographyAttachment),
         "uploaded_files": counts(UploadedFile),
         "users": db.query(func.count(User.id)).scalar(),
+        # Object-storage usage vs the R2 free allowance (10 GB).
+        # warning at >=80%, full at 100% (uploads are then rejected 413).
+        "storage": _storage_stats(),
     }
+
+
+def _storage_stats() -> dict:
+    """Storage usage summary for the dashboard. Never breaks stats:
+    on any error the dashboard gets used_bytes=None plus the error."""
+    from ..config import settings as _settings
+    from ..storage import storage_usage_summary
+
+    try:
+        return storage_usage_summary()
+    except Exception as exc:  # noqa: BLE001 - stats must never fail
+        return {
+            "backend": _settings.STORAGE_BACKEND,
+            "used_bytes": None,
+            "limit_bytes": None,
+            "used_percent": None,
+            "warning": False,
+            "full": False,
+            "error": str(exc)[:200],
+        }
+
+
+# ------------------------------------------------------- backup / manifest
+@router.get("/admin/backup/manifest")
+def admin_storage_manifest(
+    db: Session = Depends(get_db), _admin: User = Admin,
+):
+    """Storage manifest for backups (admin only): every stored object
+    (key, size, etag, SHA-256 where the database knows it) plus every
+    database file row and any DB rows missing from storage. On Render
+    (no shell access) this is how the owner downloads the manifest:
+    the DB dump (pg_dump, see DEPLOYMENT.md) holds all metadata, and
+    this manifest proves which objects exist in R2."""
+    from ..backup import build_storage_manifest
+
+    return build_storage_manifest(db)
 
 
 # ------------------------------------------------------------------- audio

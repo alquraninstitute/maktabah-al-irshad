@@ -15,7 +15,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..activity import log_activity
-from ..config import settings
 from ..database import get_db
 from ..deps import pagination, require_editor
 from ..models import (
@@ -38,15 +37,14 @@ from ..schemas import (
     page_envelope,
 )
 from ..uploads import (
-    SECTION_DIRS,
     SECTIONS,
-    disk_path_for_stored,
-    finalize_staged_file,
+    finalize_upload,
     probe_duration,
     safe_rel_path,
     stage_upload,
     validate_file_for_section,
 )
+from ..storage import get_storage, logical_to_key
 from .crud import get_or_404
 
 router = APIRouter(prefix="/api/v1", tags=["admin-files"])
@@ -69,8 +67,9 @@ def _stored_rel(section: str, rel_path: str) -> str:
     return f"uploads/{section}/{rel_path}"
 
 
-def _disk_path(row: UploadedFile):
-    return disk_path_for_stored(_stored_rel(row.section, row.original_path))
+def _storage_key(row: UploadedFile) -> str:
+    """R2/local storage key for a file-manager row."""
+    return logical_to_key(_stored_rel(row.section, row.original_path))
 
 
 def _linked_row(db: Session, linked_type: str | None, linked_id: int | None):
@@ -115,16 +114,21 @@ def _clear_linked_path(db: Session, row: UploadedFile, linked) -> None:
 
 def _create_draft_content(
     db: Session, section: str, title: str, stored_rel: str,
-    size: int, mime: str | None, disk_path: Path,
+    size: int, mime: str | None, disk_path: Path | None = None,
+    duration_seconds: int | None = None,
 ) -> tuple[str | None, int | None]:
     """Auto-create the Draft content item for a bulk-uploaded file.
-    Returns (linked_type, linked_id). Testimonials create no item."""
+    Returns (linked_type, linked_id). Testimonials create no item.
+    duration_seconds (probed from the staged temp file) wins; otherwise
+    the disk path is probed (local backend only, fail soft)."""
     if section == "audio":
         item = AudioItem(title=title, file_path=stored_rel, file_size=size,
                          mime=mime, status=ContentStatus.draft)
         db.add(item)
         db.flush()
-        duration = probe_duration(disk_path)
+        duration = duration_seconds
+        if duration is None and disk_path is not None:
+            duration = probe_duration(disk_path)
         if duration is not None:
             item.duration_seconds = duration
         return "audio", item.id
@@ -133,7 +137,9 @@ def _create_draft_content(
                          mime=mime, status=ContentStatus.draft)
         db.add(item)
         db.flush()
-        duration = probe_duration(disk_path)
+        duration = duration_seconds
+        if duration is None and disk_path is not None:
+            duration = probe_duration(disk_path)
         if duration is not None:
             item.duration_seconds = duration
         return "video", item.id
@@ -197,13 +203,16 @@ def _bulk_one(
             message="Same content already uploaded in this section",
         )
     rel_path = safe_rel_path(original_path, filename)
-    final_path = finalize_staged_file(section, rel_path, tmp_path)
-    rel_path = final_path.relative_to(
-        settings.UPLOAD_DIR / SECTION_DIRS[section]
-    ).as_posix()
-    stored_rel = _stored_rel(section, rel_path)
+    # Probe duration from the staged temp file BEFORE it is finalised
+    # (the final location may be R2, not local disk).
+    duration = None
+    if section in ("audio", "video"):
+        duration = probe_duration(tmp_path)
+    stored_rel, rel_path = finalize_upload(
+        section, rel_path, tmp_path, file.content_type
+    )
     row = UploadedFile(
-        filename=final_path.name,
+        filename=Path(rel_path).name,
         original_path=rel_path,
         section=section,
         mime=file.content_type,
@@ -217,7 +226,7 @@ def _bulk_one(
         db.flush()
     except IntegrityError:
         db.rollback()
-        final_path.unlink(missing_ok=True)
+        get_storage().delete(logical_to_key(stored_rel))
         existing = (
             db.query(UploadedFile)
             .filter(UploadedFile.sha256 == sha256,
@@ -234,7 +243,8 @@ def _bulk_one(
             message="Same content already uploaded in this section",
         )
     linked_type, linked_id = _create_draft_content(
-        db, section, stem, stored_rel, size, file.content_type, final_path
+        db, section, stem, stored_rel, size, file.content_type, None,
+        duration_seconds=duration,
     )
     row.linked_type = linked_type
     row.linked_id = linked_id
@@ -364,9 +374,8 @@ def delete_file(
             )
     if linked is not None:
         _clear_linked_path(db, row, linked)
-    disk = _disk_path(row)
-    if disk is not None and disk.is_file():
-        disk.unlink()
+    # Delete the stored object (local disk or R2); delete is idempotent.
+    get_storage().delete(_storage_key(row))
     filename = row.filename
     db.delete(row)
     db.commit()
@@ -401,25 +410,29 @@ def replace_file(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Same content already stored as file {duplicate.id}",
         )
-    old_disk = _disk_path(row)
     old_stored = _stored_rel(row.section, row.original_path)
     old_dir = str(Path(row.original_path).parent)
     new_rel = safe_rel_path(
         f"{old_dir}/{file.filename}" if old_dir != "." else file.filename,
         file.filename or "upload",
     )
-    if old_disk is not None and old_disk.is_file():
-        old_disk.unlink()
-    final_path = finalize_staged_file(row.section, new_rel, tmp_path)
-    rel_path = final_path.relative_to(
-        settings.UPLOAD_DIR / SECTION_DIRS[row.section]
-    ).as_posix()
-    row.filename = final_path.name
+    # Probe duration from the staged temp file BEFORE it is finalised
+    # (the final location may be R2, not local disk).
+    duration = None
+    if row.linked_type in ("audio", "video"):
+        duration = probe_duration(tmp_path)
+    stored_rel, rel_path = finalize_upload(
+        row.section, new_rel, tmp_path, file.content_type
+    )
+    # Remove the old object once the new one is stored (only when the
+    # key actually changed — same-key replace overwrites in place).
+    if stored_rel != old_stored:
+        get_storage().delete(logical_to_key(old_stored))
+    row.filename = Path(rel_path).name
     row.original_path = rel_path
     row.mime = file.content_type
     row.size_bytes = size
     row.sha256 = sha256
-    stored_rel = _stored_rel(row.section, rel_path)
     linked = _linked_row(db, row.linked_type, row.linked_id)
     if linked is not None:
         _model, field = LINKED_MODELS.get(row.linked_type or "", (None, None))
@@ -434,7 +447,6 @@ def replace_file(
                 if volume.file_path == old_stored:
                     volume.file_path = stored_rel
         if row.linked_type in ("audio", "video"):
-            duration = probe_duration(final_path)
             if duration is not None:
                 linked.duration_seconds = duration
     db.commit()

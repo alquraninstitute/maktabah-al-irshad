@@ -393,6 +393,18 @@ async function loadDashboard() {
     if (s.by_status) extra.push(`<div class="stat-card"><h3>تمام مواد — حالت کے مطابق <span class="en">All content by status</span></h3><div class="stat-break">شائع شدہ Published: <b>${s.by_status.published ?? 0}</b> · مسودہ Draft: <b>${s.by_status.draft ?? 0}</b> · زیرِ جائزہ Review: <b>${s.by_status.review ?? 0}</b> · محفوظ Archived: <b>${s.by_status.archived ?? 0}</b></div></div>`);
     if (s.pending_approval != null) extra.push(`<div class="stat-card"><h3>منظوری کے منتظر <span class="en">Pending approval</span></h3><div class="stat-total">${s.pending_approval} <small>آئٹم · items</small></div></div>`);
     grid.innerHTML += extra.join("");
+    // storage usage vs the R2 free allowance (10 GB) — warning at >=80%,
+    // uploads are rejected at 100%. Local backend shows disk usage.
+    if (s.storage) {
+      const st = s.storage;
+      const fmtGB = (n) => (n == null ? "—" : n >= 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : fmtSize(n));
+      const used = fmtGB(st.used_bytes ?? 0);
+      const limit = st.limit_bytes ? fmtGB(st.limit_bytes) : "—";
+      const pct = st.used_percent ?? 0;
+      const warn = st.warning ? `<div class="form-error">⚠️ اسٹوریج ${pct}% بھر چکی ہے · Storage ${pct}% full — جلد جگہ خالی کریں۔</div>` : "";
+      const full = st.full ? `<div class="form-error">⛔ اسٹوریج مکمل بھر چکی ہے · Storage is full — نئی اپ لوڈ بند ہے۔</div>` : "";
+      grid.innerHTML += `<div class="stat-card"><h3>اسٹوریج <span class="en">Storage (${esc(st.backend || "")})</span></h3><div class="stat-total">${used} <small>/ ${limit}</small></div><div class="stat-break">${pct}% استعمال شدہ · used</div>${warn}${full}</div>`;
+    }
     const pb = $("#pending-box");
     if ((s.testimonials_pending ?? 0) > 0) {
       pb.hidden = false;

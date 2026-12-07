@@ -5,13 +5,7 @@ from ..activity import log_activity
 from ..database import get_db
 from ..deps import require_editor
 from ..models import ContentStatus, UploadedFile, User
-from ..uploads import (
-    UPLOAD_TYPES,
-    disk_path_for_stored,
-    probe_duration,
-    store_upload,
-    validate_upload,
-)
+from ..uploads import UPLOAD_TYPES, store_upload, validate_upload
 from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/api/v1", tags=["uploads"])
@@ -39,34 +33,23 @@ def upload_file(
 ):
     ext, max_bytes = validate_upload(type, file)
     stored = store_upload(type, file, ext, max_bytes)
-    # Duration for audio/video (fail soft — a non-media file just gets null).
-    duration = None
-    if type in ("audio", "video"):
-        path = disk_path_for_stored(stored["file_path"])
-        if path is not None and path.is_file():
-            duration = probe_duration(path)
+    # Duration for audio/video is probed from the staged file inside
+    # store_upload (works for local disk and R2 alike); sha256 likewise.
+    duration = stored.get("duration_seconds")
     # Register in the file manager so the file is visible / deletable there.
     # A re-upload of identical content is already registered — skip the
     # second row instead of failing on the unique (sha256, section) index.
     section = TYPE_TO_SECTION.get(type)
     if section is not None:
-        import hashlib
-
         from sqlalchemy.exc import IntegrityError
 
-        digest = hashlib.sha256()
-        disk = disk_path_for_stored(stored["file_path"])
-        if disk is not None and disk.is_file():
-            with disk.open("rb") as f:
-                for chunk in iter(lambda: f.read(1024 * 1024), b""):
-                    digest.update(chunk)
         db.add(UploadedFile(
             filename=stored["filename"],
             original_path=stored["filename"],
             section=section,
             mime=stored["mime"],
             size_bytes=stored["file_size"],
-            sha256=digest.hexdigest(),
+            sha256=stored["sha256"],
             status=ContentStatus.draft,
             uploaded_by=_editor.username,
         ))
@@ -82,6 +65,7 @@ def upload_file(
         "filename": stored["filename"],
         "file_size": stored["file_size"],
         "mime": stored["mime"],
+        "sha256": stored["sha256"],
         "duration_seconds": duration,
         "url": f"/media/{type}/{stored['filename']}",
     }

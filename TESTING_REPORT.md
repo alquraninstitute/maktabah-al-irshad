@@ -449,3 +449,96 @@ normalise, engine driver `postgresql+psycopg`) + full backend suite
 
 **Still needed for any hosted route:** a public host + HTTPS, `api.js`
 base pointed at it, `usesCleartextTraffic=false`, APK rebuild.
+
+## 17. Free hosting architecture: Render + Neon + Cloudflare R2 — 2026-12-07
+
+**Scope:** implement the free hosting architecture in code + configs +
+docs. NO deployment was done in this task and NO real credentials exist
+yet — deployment waits for the user to create the Render/Neon/R2
+accounts and paste real values (see deploy/free-render/README.md).
+
+**What changed**
+- NEW `backend/app/storage.py`: storage abstraction (`local` | `r2`,
+  env `STORAGE_BACKEND`, default `local`). R2 via boto3 S3-compatible
+  API (`boto3==1.44.19` pinned in requirements.txt). DB paths unchanged
+  (`uploads/<dir>/<rel>`); R2 key strips the `uploads/` prefix,
+  subfolders preserved. R2 settings from server-side env only
+  (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+  `R2_BUCKET`, optional `R2_ENDPOINT`); missing vars fail loudly at
+  startup (lifespan check in `main.py`) and at first use.
+- `backend/app/uploads.py`: single/bulk/replace writes all route
+  through the storage layer (stage to temp → probe duration → finalise
+  on the backend). Per-file limits raised + documented: audio 200 MB,
+  video 500 MB, PDFs 200 MB, images 20 MB. New `store_final_file` /
+  `finalize_upload` / `validate_media_name`; `RangeFileResponse` now
+  shares `storage.parse_http_range`. `finalize_staged_file` removed
+  (replaced by `finalize_upload`).
+- `backend/app/main.py`: `/media/*` routes stream from the configured
+  backend with full Range support (200/206/416, suffix + open-ended)
+  in 1 MB chunks — no whole-file loads.
+- `backend/app/routers/uploads_routes.py`: upload response now carries
+  `sha256` + `duration_seconds` from the staged file (no disk re-read).
+- `backend/app/routers/files.py`: bulk upload, delete and replace use
+  the storage layer; duration probed from the staged temp file.
+- `backend/app/routers/admin.py`: `GET /admin/stats` gains a `storage`
+  block (backend, used_bytes, limit_bytes, used_percent, warning >=80%,
+  full at 100%); `GET /admin/backup/manifest` (admin-only) returns the
+  live manifest. `_fill_duration` fetches R2 objects to a temp file
+  for ffprobe (fail soft).
+- `backend/app/backup.py` + `backend/scripts/r2_manifest.py`: storage
+  manifest (objects + DB file rows + missing-from-storage), written to
+  `backend/backups/storage-manifest-<ts>.json` (keeps 7).
+- `admin/admin.js`: dashboard storage card (used/limit, warning at
+  >=80%, full banner at 100%).
+- `backend/app/config.py`: `STORAGE_BACKEND`, `R2_*`, `R2_STORAGE_LIMIT_BYTES`
+  (default 10 GB = R2 free allowance), `R2_USAGE_CACHE_SECONDS` (600).
+- `deploy/free-render/render.yaml`: Render Postgres REMOVED (free DB
+  expires after 30 days, then deleted); `DATABASE_URL` is now
+  `sync: false` (owner pastes the Neon string at Blueprint apply);
+  `R2_*` env vars added the same way; `STORAGE_BACKEND=r2`; plan free.
+- `deploy/free-render/Dockerfile`: ffmpeg added (ffprobe durations work
+  on Render; previously durations were null there).
+- `deploy/free-render/README.md`: rewritten as the exact setup guide
+  (Neon → R2 → Render click paths, values, verification incl. the
+  restart-persistence hash check) with verified free-tier limits +
+  sources, checked 2026-12-07.
+- `.gitignore` / `.dockerignore` / `backend/.env.example` updated
+  (R2 vars as obvious placeholders, e.g. PASTE_YOUR_R2_BUCKET_NAME_HERE).
+
+**Verified free-tier limits (official docs, checked 2026-12-07)**
+- R2: 10 GB-month storage, 1M Class A ops, 10M Class B ops, egress free
+  — developers.cloudflare.com/r2/pricing/ (+ /r2/platform/limits/).
+  Token permission: "Object Read & Write" scoped to the bucket.
+  Caveat: R2 must be enabled first (payment method on file) even for
+  the free tier.
+- Neon: 100 CU-hours/month/project, 1 GB storage/project, scale-to-zero
+  after 5 min idle, no card, permanent free plan; pooled connection
+  string with `sslmode=require&channel_binding=require` — neon.com/pricing.
+- Render free: 512 MB RAM, 0.1 CPU, 750 hrs/month, spin-down after
+  15 min (~1 min wake), no shell, no persistent disk; free Postgres
+  expires 30 days after creation (14-day grace, then deleted) —
+  render.com/docs/free. Blueprint `sync: false` prompts once at
+  creation — render.com/docs/blueprint-spec.
+
+**Tests — 95 passed, 0 failed** (82 pre-existing + 13 new in
+`backend/tests/test_storage.py`): local put/get round-trip, R2 put/get
+via botocore Stubber (no network, dummy credentials only), Range
+responses through the real API on the stubbed R2 backend (200, 206
+open-ended + suffix, 416), local suffix + 416, documented limits pinned,
+storage-cap warning (85% → warning) and full (105% → stats full + upload
+413), stats storage block (local), manifest endpoint (admin 200,
+unauthenticated 401), R2-missing-vars RuntimeError, and the
+no-secrets-in-served-files scan (dummy R2 values appear in no served /
+static / deploy file; `api.js` contains no `R2_` reference).
+
+**Live local e2e (real API, STORAGE_BACKEND=local, 2026-12-07):** temp
+admin user created + deleted; small MP3 uploaded via the real API (201,
+SHA-256 matched the source bytes); full GET 200 with byte-identical
+body; Range `bytes=100-199` → 206 with correct bytes; suffix
+`bytes=-100` → 206; `bytes=5000-` → 416; stats storage block correct;
+manifest listed the object; file deleted via the file-manager API and
+media then 404. PASSED. The R2-path e2e is covered by the stubbed
+pytest flow above (no network); the live Render restart-persistence
+check (upload → restart service → re-download → same SHA-256) is
+documented in deploy/free-render/README.md and can only run after the
+user deploys — it has NOT been run yet.

@@ -350,3 +350,71 @@ owner must approve (the splash design itself is approved as-is).
 - [ ] Build the release APK/AAB with a release keystore; test on a real
       phone; set `usesCleartextTraffic=false`.
 - [ ] Domain + DNS, site icon, and (if wanted) Play Store listing.
+
+## 8. Free hosting: Render + Neon + Cloudflare R2 (2026-12-07)
+
+Full exact setup guide: `deploy/free-render/README.md`. Summary:
+
+**Architecture.** Render free web service runs the FastAPI app (Docker,
+`deploy/free-render/Dockerfile` + `render.yaml` Blueprint). Neon free
+PostgreSQL holds the database (`DATABASE_URL` pasted from the Neon
+dashboard — pooled string, `sslmode=require&channel_binding=require`,
+used as-is). Cloudflare R2 free holds every uploaded file
+(`STORAGE_BACKEND=r2`). No Render Postgres — its free database expires
+30 days after creation and is then deleted.
+
+**Storage backends** (`app/storage.py`, env `STORAGE_BACKEND`):
+- `local` (default): files on disk under `UPLOAD_DIR`. Dev + VPS.
+- `r2`: files in R2 via the S3-compatible API (boto3). DB paths never
+  change (`uploads/<dir>/<rel>`); the R2 key is the same path without
+  the `uploads/` prefix, subfolders preserved. R2 settings come from
+  server-side env vars only: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+  `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (optional `R2_ENDPOINT`, default
+  `https://<account>.r2.cloudflarestorage.com`). Missing vars with
+  `STORAGE_BACKEND=r2` fail loudly at startup. Secrets never appear in
+  served files, logs, or the app (enforced by `tests/test_storage.py`).
+
+**Per-file limits** (`app/uploads.py` `UPLOAD_TYPES`): audio 200 MB,
+video 500 MB, PDFs 200 MB, images 20 MB. Extension + MIME validated;
+oversize rejected 413 while streaming.
+
+**Free-tier limits (verified 2026-12-07 from the providers' own docs):**
+- R2: 10 GB storage/month, 1M Class A ops/month, 10M Class B ops/month,
+  egress free. Sources: developers.cloudflare.com/r2/pricing/,
+  developers.cloudflare.com/r2/platform/limits/.
+- Neon: 100 CU-hours/month/project, 1 GB storage/project, scale-to-zero
+  after 5 min idle, no card required, permanent free plan.
+  Source: neon.com/pricing.
+- Render free web service: 512 MB RAM, 0.1 CPU, 750 hrs/month, spins
+  down after 15 min idle (~1 min wake), no shell, no persistent disk.
+  Source: render.com/docs/free.
+- **Guards in the app:** `GET /api/v1/admin/stats` returns a `storage`
+  block (backend, used_bytes, limit_bytes, used_percent, warning at
+  >=80%, full at 100%); the admin dashboard shows the warning; uploads
+  are rejected with 413 at 100%, so the R2 free allowance is never
+  exceeded by uploads. Neon suspends compute (never deletes data) when
+  its CU-hours run out.
+
+**Media serving.** All `/media/*` routes stream from the configured
+backend with HTTP Range support (200/206/416, suffix + open-ended
+ranges), in 1 MB chunks — audio/video seeking and PDF.js reading work
+identically on local disk and R2.
+
+**Backups.** DB: `scripts/backup.sh` (pg_dump; works with the Neon URL
+— it is a plain `postgresql://` string). File manifest:
+`GET /api/v1/admin/backup/manifest` (admin only) or
+`backend/.venv/bin/python scripts/r2_manifest.py` — lists every stored
+object (key, size, etag, SHA-256 where the DB knows it) plus every DB
+file row and any rows missing from storage. Restore: restore the dump
+(`scripts/restore.sh`), then compare with the manifest and re-upload
+any missing objects from a local copy. See `deploy/free-render/README.md`
+§ "بیک اپ اور واپسی".
+
+**Android API base.** `assets/js/api.js` reads
+`window.MAKTABA_API_BASE` (default `http://127.0.0.1:8000`). Production:
+set it to the Render origin, e.g.
+`window.MAKTABA_API_BASE = 'https://maktabah-api.onrender.com'`
+(before api.js loads), in both the web copy and
+`android/app/src/main/assets/assets/js/api.js`. The admin panel needs
+no change (same-origin). Set `usesCleartextTraffic=false` once the API
+is HTTPS, then rebuild the APK.
