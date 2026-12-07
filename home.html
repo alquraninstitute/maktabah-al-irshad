@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maktabah Al-Irshad — Home</title>
+<style>
+  @font-face {
+    font-family: 'Nastaliq';
+    src: url('NotoNastaliqUrdu.ttf') format('truetype');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; max-width: 720px; margin: 0 auto; }
+  body {
+    background: #171717 url('smoke-bg.png') center top / cover repeat-y;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #F8F5EC;
+    position: relative;
+    min-height: 1280px;
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 90% 55% at 50% 30%, rgba(201,166,83,0.08) 0%, rgba(23,23,23,0) 55%),
+                radial-gradient(ellipse 120% 100% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.4) 100%);
+  }
+  .mandalas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .skyline { position: relative; display: block; width: 100%; height: 92px; }
+
+  .content { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 24px 36px; }
+
+  .header-title {
+    font-family: 'Nastaliq', serif;
+    font-size: 56px;
+    line-height: 2.1;
+    background: linear-gradient(180deg, #F4E4B8 0%, #E7CC86 35%, #C9A653 68%, #A8843A 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 2px 10px rgba(201,166,83,0.3));
+    text-align: center;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+  .dedication {
+    font-family: 'Nastaliq', serif;
+    font-size: 27px;
+    line-height: 2.05;
+    color: #F4E4B8;
+    text-align: center;
+    padding: 0 18px;
+    margin-top: -4px;
+  }
+  .divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 18px 0 20px;
+  }
+  .divider .line { width: 90px; height: 1px; background: linear-gradient(90deg, transparent, #C9A653); }
+  .divider .line.right { background: linear-gradient(90deg, #C9A653, transparent); }
+  .divider .diamond { width: 8px; height: 8px; background: #C9A653; transform: rotate(45deg); }
+
+  /* cards */
+  .cards { width: 100%; display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    display: flex; align-items: center; gap: 20px;
+    width: 100%; min-height: 116px;
+    padding: 22px 24px;
+    border: 1.5px solid #C9A653;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #2a261e 0%, #1d1b16 60%, #1a1815 100%);
+    text-decoration: none;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.35);
+  }
+  .card .icon { flex: 0 0 52px; width: 52px; height: 52px; }
+  .card .icon svg { width: 52px; height: 52px; }
+  .card .card-title {
+    flex: 1;
+    font-family: 'Nastaliq', serif;
+    font-size: 34px;
+    line-height: 1.9;
+    color: #F4E4B8;
+    text-align: right;
+  }
+  .card .chev { flex: 0 0 26px; width: 26px; height: 26px; }
+  .card .chev svg { width: 26px; height: 26px; }
+
+  /* footer */
+  .footer { text-align: center; margin-top: 30px; }
+  .footer .rule { width: 64px; height: 1px; background: #C9A653; margin: 0 auto 18px; opacity: 0.8; }
+  .footer .name {
+    font-family: Georgia, serif;
+    font-size: 21px;
+    letter-spacing: 5px;
+    color: #E7CC86;
+    text-transform: uppercase;
+  }
+  /* discreet admin login button — same gold identity, kept small so the
+     approved footer design is untouched */
+  .admin-login {
+    display: inline-block;
+    margin-top: 22px;
+    padding: 9px 26px;
+    border: 1px solid rgba(201,166,83,0.65);
+    border-radius: 999px;
+    background: transparent;
+    font-family: 'Nastaliq', serif;
+    font-size: 19px;
+    line-height: 1.9;
+    color: #C9A653;
+    text-decoration: none;
+    opacity: 0.9;
+  }
+  .admin-login:active { background: rgba(201,166,83,0.12); }
+  /* small phones: scale down, same design */
+  @media (max-width: 480px) {
+    .header-title { font-size: 42px; }
+    .dedication { font-size: 21px; padding: 0 8px; }
+    .card { min-height: 108px; padding: 16px 18px; gap: 14px; }
+    .card .icon { flex-basis: 44px; width: 44px; height: 44px; }
+    .card .icon svg { width: 44px; height: 44px; }
+    .card .card-title { font-size: 27px; }
+    .content { padding: 0 16px 40px; }
+  }
+</style>
+</head>
+<body>
+  <svg class="mandalas" viewBox="0 0 720 1280" preserveAspectRatio="xMidYMin slice">
+    <defs>
+      <g id="mandala">
+        <g fill="none" stroke="#C9A653" stroke-width="1.4">
+          <rect x="-72" y="-72" width="144" height="144"/>
+          <rect x="-72" y="-72" width="144" height="144" transform="rotate(45)"/>
+          <g>
+            <ellipse cx="0" cy="-54" rx="13" ry="30"/>
+            <ellipse cx="0" cy="-54" rx="13" ry="30" transform="rotate(45)"/>
+            <ellipse cx="0" cy="-54" rx="13" ry="30" transform="rotate(90)"/>
+            <ellipse cx="0" cy="-54" rx="13" ry="30" transform="rotate(135)"/>
+            <ellipse cx="0" cy="-54" rx="13" ry="30" transform="rotate(180)"/>
+            <ellipse cx="0" cy="-54" rx="13" ry="30" transform="rotate(225)"/>
+            <ellipse cx="0" cy="-54" rx="13" ry="30" transform="rotate(270)"/>
+            <ellipse cx="0" cy="-54" rx="13" ry="30" transform="rotate(315)"/>
+          </g>
+          <circle r="36"/>
+          <rect x="-25" y="-25" width="50" height="50"/>
+          <rect x="-25" y="-25" width="50" height="50" transform="rotate(45)"/>
+          <circle r="11"/>
+        </g>
+      </g>
+    </defs>
+    <use href="#mandala" transform="translate(-42, 300) scale(1.5)" opacity="0.34"/>
+    <use href="#mandala" transform="translate(762, 1050) scale(1.5)" opacity="0.34"/>
+  </svg>
+  <div class="vignette"></div>
+
+  <!-- slim skyline strip, continuity with splash -->
+  <svg class="skyline" viewBox="0 0 720 92" preserveAspectRatio="xMidYMid slice">
+    <g fill="none" stroke="#C9A653" stroke-width="1.4" opacity="0.4">
+      <path d="M0,90 H720"/>
+      <path d="M60,90 C60,70 74,60 90,60 C106,60 120,70 120,90"/>
+      <path d="M90,60 V52"/><circle cx="90" cy="49" r="2" fill="#C9A653" stroke="none"/>
+      <path d="M170,90 V44"/><path d="M164,56 H176"/><path d="M166,44 C166,36 174,36 174,44"/><path d="M170,36 V31"/><circle cx="170" cy="28" r="2" fill="#C9A653" stroke="none"/>
+      <path d="M300,90 C300,58 318,42 340,38 C345,36 348,31 350,25 C352,31 355,36 360,38 C382,42 400,58 400,90"/>
+      <path d="M350,25 V15"/><circle cx="350" cy="12" r="2" fill="#C9A653" stroke="none"/>
+      <path d="M470,90 V44"/><path d="M464,56 H476"/><path d="M466,44 C466,36 474,36 474,44"/><path d="M470,36 V31"/><circle cx="470" cy="28" r="2" fill="#C9A653" stroke="none"/>
+      <path d="M560,90 C560,70 574,60 590,60 C606,60 620,70 620,90"/>
+      <path d="M590,60 V52"/><circle cx="590" cy="49" r="2" fill="#C9A653" stroke="none"/>
+    </g>
+  </svg>
+
+  <div class="content">
+    <div class="header-title">مکتبۃ الارشاد</div>
+    <div class="dedication">بیاد حضرت اقدس شیخ الحدیث مولانا ارشاد احمد صاحب رحمہ اللہ سابق مہتمم جامعہ دار العلوم کبیروالا</div>
+
+    <div class="divider">
+      <div class="line"></div>
+      <div class="diamond"></div>
+      <div class="line right"></div>
+    </div>
+
+    <div class="cards">
+      <a class="card" href="pages/sawanih-hayat.html">
+        <span class="icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="14" r="7"/><path d="M9,42 C9,31 15.5,27 24,27 C32.5,27 39,31 39,42"/></svg></span>
+        <span class="card-title">سوانح حیات</span>
+        <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15,5 L8,12 L15,19"/></svg></span>
+      </a>
+      <a class="card" href="pages/audio-bayanat.html">
+        <span class="icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10,30 C10,18 16,11 24,11 C32,11 38,18 38,30"/><rect x="7" y="28" width="7" height="13" rx="3.5"/><rect x="34" y="28" width="7" height="13" rx="3.5"/></svg></span>
+        <span class="card-title">آڈیو بیانات</span>
+        <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15,5 L8,12 L15,19"/></svg></span>
+      </a>
+      <a class="card" href="pages/video-bayanat.html">
+        <span class="icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="11" width="34" height="26" rx="7"/><path d="M21,18.5 L31,24 L21,29.5 Z" fill="#C9A653" stroke="none"/></svg></span>
+        <span class="card-title">ویڈیو بیانات</span>
+        <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15,5 L8,12 L15,19"/></svg></span>
+      </a>
+      <a class="card" href="pages/kutub.html">
+        <span class="icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M24,13 C20,9 14,9 8,11 L8,37 C14,35 20,35 24,39 C28,35 34,35 40,37 L40,11 C34,9 28,9 24,13 Z"/><path d="M24,13 L24,39"/></svg></span>
+        <span class="card-title">کتب</span>
+        <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15,5 L8,12 L15,19"/></svg></span>
+      </a>
+      <a class="card" href="pages/mazameen.html">
+        <span class="icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="7" width="24" height="34" rx="3"/><path d="M18,15 H30 M18,21 H30 M18,27 H26"/></svg></span>
+        <span class="card-title">مضامین</span>
+        <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15,5 L8,12 L15,19"/></svg></span>
+      </a>
+      <a class="card" href="pages/tassurat.html">
+        <span class="icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10,11 H38 A4,4 0 0 1 42,15 V29 A4,4 0 0 1 38,33 H25 L16,41 V33 H10 A4,4 0 0 1 6,29 V15 A4,4 0 0 1 10,11 Z"/><path d="M15,20 H33 M15,26 H27"/></svg></span>
+        <span class="card-title">تاثرات</span>
+        <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15,5 L8,12 L15,19"/></svg></span>
+      </a>
+    </div>
+
+    <div class="footer">
+      <div class="rule"></div>
+      <div class="name">Meem Online Academy</div>
+      <a class="admin-login" id="admin-login-btn" href="http://127.0.0.1:8000/admin/">ایڈمن لاگ اِن</a>
+    </div>
+  </div>
+  <script>
+    /* Admin panel lives on the API origin (/admin/). The href default
+       above is the local dev origin; if the app is ever pointed at a
+       production host (window.MAKTABA_API_BASE), use that instead. */
+    (function () {
+      try {
+        var base = (window.MAKTABA_API_BASE || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+        document.getElementById('admin-login-btn').href = base + '/admin/';
+      } catch (e) { /* keep the default href */ }
+    })();
+  </script>
+</body>
+</html>

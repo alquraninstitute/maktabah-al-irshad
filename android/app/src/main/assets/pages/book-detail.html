@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>کتاب کی تفصیل — مکتبۃ الارشاد</title>
+<style>
+  @font-face {
+    font-family: 'Nastaliq';
+    src: url('../NotoNastaliqUrdu.ttf') format('truetype');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; max-width: 720px; margin: 0 auto; height: 1280px; overflow: hidden; }
+  body {
+    background: #171717 url('../smoke-bg.png') center / cover no-repeat;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #F8F5EC;
+    position: relative;
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 90% 55% at 50% 30%, rgba(201,166,83,0.08) 0%, rgba(23,23,23,0) 55%),
+                radial-gradient(ellipse 120% 100% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.4) 100%);
+  }
+  .page { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+
+  /* ===== top bar: back + title ===== */
+  .topbar {
+    display: flex; align-items: center;
+    padding: 34px 28px 0;
+  }
+  .back {
+    flex: 0 0 48px; width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid #C9A653; border-radius: 50%;
+    color: #E7CC86; font-size: 26px; text-decoration: none; line-height: 1;
+    background: rgba(23,23,23,0.6);
+  }
+  .page-title {
+    flex: 1; text-align: center;
+    font-family: 'Nastaliq', serif; font-size: 40px; line-height: 2;
+    background: linear-gradient(180deg, #F4E4B8 0%, #E7CC86 35%, #C9A653 68%, #A8843A 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin-left: 48px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .title-icon { flex: 0 0 48px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+  .title-icon svg { width: 40px; height: 40px; }
+
+  /* ===== detail (scrolls) ===== */
+  .detail { flex: 1; overflow-y: auto; padding: 22px 28px 16px; scrollbar-width: thin; scrollbar-color: #C9A653 transparent; }
+  .detail::-webkit-scrollbar { width: 5px; }
+  .detail::-webkit-scrollbar-thumb { background: #C9A653; border-radius: 3px; }
+  .detail::-webkit-scrollbar-track { background: transparent; }
+
+  .cover-big {
+    width: 180px; height: 246px; margin: 6px auto 0;
+    border: 1.5px solid #C9A653; border-radius: 10px;
+    background: linear-gradient(160deg, #2b2413 0%, #171207 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden; text-align: center; padding: 10px;
+  }
+  .cover-big img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cover-big svg { width: 64px; height: 64px; flex: 0 0 auto; }
+  .cover-big .cover-title {
+    font-family: 'Nastaliq', serif; font-size: 20px; line-height: 1.9; color: #E7CC86; margin-top: 8px;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .book-title { font-family: 'Nastaliq', serif; font-size: 34px; line-height: 2; color: #F4E4B8; text-align: center; margin-top: 14px; }
+  .book-author { font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.9; color: #E7CC86; text-align: center; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: center; margin-top: 12px; }
+  .meta span {
+    font-family: 'Nastaliq', serif; font-size: 19px; line-height: 1.8;
+    border: 1px solid rgba(201,166,83,0.6); border-radius: 999px; padding: 0 14px; color: #E7CC86;
+  }
+  .book-desc {
+    font-family: 'Nastaliq', serif; font-size: 22px; line-height: 2.2;
+    color: rgba(248,245,236,0.88); text-align: justify; margin-top: 18px;
+  }
+  .section-head {
+    font-family: 'Nastaliq', serif; font-size: 28px; line-height: 2;
+    color: #F4E4B8; margin-top: 24px;
+    border-bottom: 1px solid rgba(201,166,83,0.5); padding-bottom: 2px;
+  }
+  .vol-card {
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    padding: 16px 20px 14px; margin-top: 14px;
+  }
+  .vol-title { font-family: 'Nastaliq', serif; font-size: 26px; line-height: 1.9; color: #F4E4B8; }
+  .vol-info { font-family: Georgia, serif; font-size: 15px; letter-spacing: 0.5px; color: #E7CC86; opacity: 0.9; margin-top: 4px; direction: ltr; text-align: right; }
+  .vol-actions { display: flex; gap: 12px; margin-top: 12px; }
+  .btn-read, .btn-dl {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1.5px solid #C9A653; border-radius: 999px;
+    padding: 8px 12px; cursor: pointer; text-decoration: none;
+    font-family: 'Nastaliq', serif; font-size: 22px; line-height: 1.8;
+    color: #E7CC86; background: rgba(201,166,83,0.14);
+  }
+  .btn-dl { background: transparent; }
+  .btn-read svg, .btn-dl svg, .btn-share svg { width: 22px; height: 22px; flex: 0 0 auto; }
+  .btn-dl.downloading { font-family: Georgia, serif; font-size: 16px; }
+  .book-actions { display: flex; margin-top: 18px; }
+  .btn-share {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1.5px solid #C9A653; border-radius: 999px;
+    padding: 8px 12px; cursor: pointer;
+    font-family: 'Nastaliq', serif; font-size: 22px; line-height: 1.8;
+    color: #E7CC86; background: transparent;
+  }
+
+  /* ===== toast ===== */
+  .toast {
+    position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%);
+    background: rgba(16,13,6,0.96); border: 1.5px solid #C9A653; border-radius: 999px;
+    color: #F4E4B8; font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.8;
+    padding: 6px 24px 8px; white-space: nowrap; opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease; z-index: 5;
+  }
+  .toast.show { opacity: 1; }
+  .vol-progress { height: 5px; border-radius: 3px; background: rgba(201,166,83,0.25); margin-top: 12px; overflow: hidden; display: none; }
+  .vol-progress.show { display: block; }
+  .vol-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #C9A653, #E7CC86); border-radius: 3px; transition: width 0.3s linear; }
+  .vol-error { font-family: 'Nastaliq', serif; font-size: 20px; line-height: 1.9; color: #d98a7a; margin-top: 8px; }
+  .no-vols { font-family: 'Nastaliq', serif; font-size: 22px; line-height: 2; color: rgba(248,245,236,0.6); margin-top: 12px; }
+
+  /* ===== empty state ===== */
+  .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 90px 20px 0; }
+  .empty-icon {
+    width: 110px; height: 110px; border: 1.5px solid #C9A653; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(201,166,83,0.08);
+  }
+  .empty-icon svg { width: 58px; height: 58px; }
+  .empty-title { font-family: 'Nastaliq', serif; font-size: 30px; line-height: 2.1; color: #F4E4B8; margin-top: 30px; }
+  .empty-sub { font-family: 'Nastaliq', serif; font-size: 22px; line-height: 2; color: rgba(248,245,236,0.6); margin-top: 8px; }
+  .btn-back-list {
+    display: inline-block; margin-top: 28px;
+    border: 1.5px solid #C9A653; border-radius: 999px; padding: 8px 28px;
+    font-family: 'Nastaliq', serif; font-size: 22px; line-height: 1.8;
+    color: #E7CC86; background: rgba(201,166,83,0.14); text-decoration: none;
+  }
+
+  /* ===== download manager ===== */
+  .dl-manager {
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    margin: 0 28px 14px; padding: 12px 18px 14px;
+  }
+  .dl-manager.hidden { display: none; }
+  .dl-head { display: flex; align-items: center; justify-content: space-between; }
+  .dl-title { font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.8; color: #F4E4B8; }
+  .dl-clear { background: transparent; border: none; color: #E7CC86; font-size: 20px; cursor: pointer; line-height: 1; }
+  .dl-entry { margin-top: 10px; }
+  .dl-row { display: flex; align-items: center; gap: 10px; }
+  .dl-name { flex: 1; min-width: 0; font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.8; color: #F8F5EC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dl-pct { font-family: Georgia, serif; font-size: 15px; color: #E7CC86; min-width: 48px; text-align: left; direction: ltr; }
+  .dl-status { font-family: Georgia, serif; font-size: 14px; color: rgba(248,245,236,0.65); white-space: nowrap; }
+  .dl-bar { height: 5px; border-radius: 3px; background: rgba(201,166,83,0.25); margin-top: 6px; overflow: hidden; }
+  .dl-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #C9A653, #E7CC86); border-radius: 3px; transition: width 0.2s linear; }
+  .dl-entry.failed .dl-fill { background: #b0604a; }
+  .dl-btn {
+    flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: transparent; color: #E7CC86;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1;
+  }
+
+  /* ===== footer line ===== */
+  .footer { text-align: center; padding: 6px 0 10px; }
+  .footer .rule { width: 64px; height: 1px; background: #C9A653; margin: 0 auto 10px; opacity: 0.8; }
+  .footer .name { font-family: Georgia, serif; font-size: 18px; letter-spacing: 5px; color: #E7CC86; text-transform: uppercase; }
+
+  @media (max-width: 480px) {
+    .topbar { padding: 24px 16px 0; }
+    .back { flex-basis: 42px; width: 42px; height: 42px; font-size: 22px; }
+    .page-title { font-size: 30px; margin-left: 42px; }
+    .title-icon { flex-basis: 42px; width: 42px; height: 42px; }
+    .title-icon svg { width: 32px; height: 32px; }
+    .detail { padding: 16px 16px 12px; }
+    .cover-big { width: 150px; height: 206px; }
+    .book-title { font-size: 28px; }
+    .book-author { font-size: 20px; }
+    .book-desc { font-size: 20px; }
+    .section-head { font-size: 24px; }
+    .vol-title { font-size: 22px; }
+    .btn-read, .btn-dl, .btn-share { font-size: 19px; }
+    .empty-title { font-size: 24px; }
+    .empty-sub { font-size: 19px; }
+    .empty-icon { width: 88px; height: 88px; }
+    .empty-icon svg { width: 46px; height: 46px; }
+    .dl-title { font-size: 20px; }
+    .dl-name { font-size: 19px; }
+    .dl-manager { margin: 0 16px 12px; }
+    .footer .name { font-size: 15px; letter-spacing: 4px; }
+  }
+</style>
+</head>
+<body>
+  <div class="vignette"></div>
+  <div class="page">
+
+    <div class="topbar">
+      <a class="back" href="kutub.html">&#8594;</a>
+      <div class="page-title" id="pageTitle">کتب</div>
+      <div class="title-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M24,13 C20,9 14,9 8,11 L8,37 C14,35 20,35 24,39 C28,35 34,35 40,37 L40,11 C34,9 28,9 24,13 Z"/><path d="M24,13 L24,39"/></svg></div>
+    </div>
+
+    <main class="detail" id="detail">
+      <div id="content"></div>
+      <div class="empty-state" id="emptyState" style="display:none">
+        <div class="empty-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M24,13 C20,9 14,9 8,11 L8,37 C14,35 20,35 24,39 C28,35 34,35 40,37 L40,11 C34,9 28,9 24,13 Z"/><path d="M24,13 L24,39"/></svg></div>
+        <div class="empty-title">کتاب نہیں ملی</div>
+        <div class="empty-sub">یہ کتاب موجود نہیں یا لنک درست نہیں۔</div>
+        <a class="btn-back-list" href="kutub.html">کتابوں کی فہرست دیکھیں</a>
+      </div>
+    </main>
+
+    <div class="dl-manager hidden" id="dlManager">
+      <div class="dl-head">
+        <div class="dl-title">ڈاؤن لوڈز</div>
+        <button class="dl-clear" id="dlClear" title="صاف کریں">✕</button>
+      </div>
+      <a class="dl-all-link" href="../downloads.html" style="display:block;font-family:'Nastaliq',serif;font-size:20px;line-height:1.9;color:#E7CC86;text-decoration:underline;text-underline-offset:4px;">تمام ڈاؤن لوڈز دیکھیں</a>
+      <div id="dlEntries"></div>
+    </div>
+
+    <div class="footer">
+      <div class="rule"></div>
+      <div class="name">Meem Online Academy</div>
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script src="../assets/js/downloads-store.js"></script>
+<script>
+/* ============================================================
+   کتابوں کا ڈیٹا — وہی شکل جو pages/kutub.html میں ہے
+   (ایڈمن پینل / بیک اینڈ بعد میں یہی شکل استعمال کرے گا):
+   { id: 1,
+     title: "کتاب کا عنوان",
+     author: "مصنف / مرتب کا نام",
+     intro: "کتاب کا مختصر تعارف",
+     description: "کتاب کی مکمل تفصیل",
+     cover: "covers/book-01.jpg",
+     published: "2020",
+     status: "published",
+     volumes: [{ no: 1, title: "جلد اول",
+                  pdf: "books/book-01-v1.pdf",
+                  pages: 320, size: "12 MB" }] }
+   فہرست خالی ہے تو "کتاب نہیں ملی" کا سچا پیغام ظاہر ہوتا ہے —
+   کوئی جعلی کتاب نہیں بنائی جاتی۔
+   ============================================================ */
+const BOOKS = [];
+
+const contentEl = document.getElementById('content');
+const emptyState = document.getElementById('emptyState');
+const pageTitle = document.getElementById('pageTitle');
+
+function esc(t) {
+  return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function coverPlaceholder(book) {
+  return '<svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M24,13 C20,9 14,9 8,11 L8,37 C14,35 20,35 24,39 C28,35 34,35 40,37 L40,11 C34,9 28,9 24,13 Z"/><path d="M24,13 L24,39"/></svg>' +
+    '<div class="cover-title">' + esc(book.title) + '</div>';
+}
+function coverHtml(book) {
+  if (book.cover) {
+    return '<img src="' + esc(book.cover) + '" alt="" onerror="this.outerHTML=window.__coverFallback(' + JSON.stringify(book.id) + ');">';
+  }
+  return coverPlaceholder(book);
+}
+window.__coverFallback = function (id) {
+  const b = BOOKS.find(x => String(x.id) === String(id));
+  return b ? coverPlaceholder(b) : '';
+};
+
+function renderDetail() {
+  const params = new URLSearchParams(location.search);
+  const id = params.get('id');
+  const book = id != null ? BOOKS.find(b => String(b.id) === String(id)) : null;
+  contentEl.innerHTML = '';
+  if (!book) {
+    pageTitle.textContent = 'کتب';
+    emptyState.style.display = 'flex';
+    return;
+  }
+  emptyState.style.display = 'none';
+  pageTitle.textContent = book.title;
+  const vols = book.volumes || [];
+  let html =
+    '<div class="cover-big">' + coverHtml(book) + '</div>' +
+    '<h1 class="book-title">' + esc(book.title) + '</h1>' +
+    (book.author ? '<div class="book-author">' + esc(book.author) + '</div>' : '') +
+    '<div class="meta">' +
+      (vols.length ? '<span>جلدیں: ' + vols.length + '</span>' : '') +
+      (book.published ? '<span>اشاعت: ' + esc(book.published) + '</span>' : '') +
+      (book.status ? '<span>' + esc(book.status) + '</span>' : '') +
+    '</div>' +
+    (book.description ? '<p class="book-desc">' + esc(book.description) + '</p>' : '') +
+    '<div class="book-actions">' +
+      '<button class="btn-share" id="btnShareBook">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6,13.5 L15.4,17.5"/><path d="M15.4,6.5 L8.6,10.5"/></svg>' +
+        'شیئر کریں</button>' +
+    '</div>' +
+    '<div class="section-head">جلدیں</div>';
+  if (!vols.length) {
+    html += '<div class="no-vols">اس کتاب کی کوئی جلد ابھی دستیاب نہیں۔</div>';
+  }
+  contentEl.innerHTML = html;
+  var shareBtn = document.getElementById('btnShareBook');
+  if (shareBtn) shareBtn.addEventListener('click', function () { shareBook(book); });
+  vols.forEach(vol => {
+    const card = document.createElement('div');
+    card.className = 'vol-card';
+    card.dataset.vol = vol.no;
+    const info = [];
+    if (vol.pages) info.push(vol.pages + ' صفحات');
+    if (vol.size) info.push(esc(vol.size));
+    card.innerHTML =
+      '<div class="vol-title">' + esc(vol.title || ('جلد ' + vol.no)) + '</div>' +
+      (info.length ? '<div class="vol-info">' + info.join(' · ') + '</div>' : '') +
+      '<div class="vol-actions">' +
+        '<a class="btn-read" href="book-reader.html?book=' + encodeURIComponent(book.id) + '&vol=' + vol.no + '">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12,6 C10,4 7,4 4,5 L4,19 C7,18 10,18 12,20 C14,18 17,18 20,19 L20,5 C17,4 14,4 12,6 Z"/><path d="M12,6 L12,20"/></svg>' +
+          'آن لائن پڑھیں</a>' +
+        '<button class="btn-dl" ' + (vol.pdf ? '' : 'disabled style="opacity:0.4;cursor:default"') + '>' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12,3 L12,15"/><path d="M6,11 L12,17 L18,11"/><path d="M4,21 L20,21"/></svg>' +
+          'پی ڈی ایف ڈاؤن لوڈ</button>' +
+      '</div>' +
+      '<div class="vol-progress"><div class="vol-progress-fill"></div></div>';
+    card.querySelector('.btn-dl').addEventListener('click', e => downloadVolume(book, vol, e.currentTarget));
+    contentEl.appendChild(card);
+  });
+}
+
+/* ---------- share ---------- */
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+
+function showToast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
+}
+
+/* کتاب کا اصل عوامی لنک: یہی صفحہ، کتاب کی id کے ساتھ */
+function bookShareUrl(book) {
+  try {
+    var u = new URL(location.href);
+    u.search = '?id=' + encodeURIComponent(book.id);
+    u.hash = '';
+    return u.href;
+  } catch (e) {
+    return 'book-detail.html?id=' + encodeURIComponent(book.id);
+  }
+}
+
+async function shareBook(book) {
+  var url = bookShareUrl(book);
+  var text = book.title + (book.author ? ' — ' + book.author : '');
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: book.title, text: text, url: url });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return; /* صارف نے منسوخ کیا */
+      /* شیئر دستیاب نہیں / لنک ناقابلِ قبول — کلپ بورڈ پر جائیں */
+    }
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(url);
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    showToast('Link copy ho gaya');
+  } catch (e) {
+    showToast('Link copy na ho saka');
+  }
+}
+
+/* ---------- download manager (کتب فہرست والا نمونہ) ---------- */
+const dlManager = document.getElementById('dlManager');
+const dlEntries = document.getElementById('dlEntries');
+const dlClear = document.getElementById('dlClear');
+const downloads = new Map(); /* key -> { book, vol, status, received, total, controller, blobUrl } */
+
+function dlKey(book, vol) { return String(book.id) + '-v' + vol.no; }
+function showManager() { dlManager.classList.remove('hidden'); }
+function hideManagerIfEmpty() { if (downloads.size === 0) dlManager.classList.add('hidden'); }
+
+function renderDlEntry(key) {
+  const d = downloads.get(key);
+  if (!d) return;
+  let el = dlEntries.querySelector('[data-dl="' + key + '"]');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'dl-entry';
+    el.dataset.dl = key;
+    el.innerHTML =
+      '<div class="dl-row">' +
+        '<div class="dl-name">' + esc(d.book.title + ' — ' + (d.vol.title || ('جلد ' + d.vol.no))) + '</div>' +
+        '<span class="dl-pct">0٪</span>' +
+        '<span class="dl-status">جاری ہے…</span>' +
+        '<button class="dl-btn" title="منسوخ کریں">✕</button>' +
+      '</div>' +
+      '<div class="dl-bar"><div class="dl-fill"></div></div>';
+    dlEntries.appendChild(el);
+  }
+  const pct = d.total ? Math.round(d.received / d.total * 100) : 0;
+  const fill = el.querySelector('.dl-fill');
+  const pctEl = el.querySelector('.dl-pct');
+  const statusEl = el.querySelector('.dl-status');
+  const btn = el.querySelector('.dl-btn');
+  if (d.status === 'downloading') {
+    fill.style.width = (d.total ? pct : 0) + '%';
+    pctEl.textContent = d.total ? pct + '٪' : '…';
+    statusEl.textContent = 'جاری ہے…';
+    btn.textContent = '✕';
+    btn.title = 'منسوخ کریں';
+    btn.onclick = () => cancelDownload(key);
+  } else if (d.status === 'done') {
+    fill.style.width = '100%';
+    pctEl.textContent = '100٪';
+    statusEl.textContent = d.viaBrowser ? 'براؤزر سے محفوظ ہو رہا ہے' : 'مکمل';
+    el.classList.remove('failed');
+    btn.textContent = '📖';
+    btn.title = 'کتاب پڑھیں';
+    btn.onclick = () => { location.href = 'book-reader.html?book=' + encodeURIComponent(d.book.id) + '&vol=' + d.vol.no; };
+  } else if (d.status === 'failed') {
+    el.classList.add('failed');
+    statusEl.textContent = 'ناکام — دوبارہ کوشش کریں';
+    btn.textContent = '↻';
+    btn.title = 'دوبارہ کوشش کریں';
+    btn.onclick = () => { downloads.delete(key); el.remove(); hideManagerIfEmpty(); downloadVolume(d.book, d.vol, null); };
+  }
+}
+
+function cancelDownload(key) {
+  const d = downloads.get(key);
+  if (d && d.controller) d.controller.abort();
+}
+
+dlClear.addEventListener('click', () => {
+  for (const [key, d] of [...downloads]) {
+    if (d.status !== 'downloading') {
+      downloads.delete(key);
+      const el = dlEntries.querySelector('[data-dl="' + key + '"]');
+      if (el) el.remove();
+      if (window.MaktabaDownloads) window.MaktabaDownloads.remove('book', key);
+    }
+  }
+  hideManagerIfEmpty();
+});
+
+function storeRecord(book, vol, status, patch) {
+  if (!window.MaktabaDownloads) return;
+  const item = { id: dlKey(book, vol), title: book.title + ' — ' + (vol.title || ('جلد ' + vol.no)), src: vol.pdf, size: vol.size || null };
+  if (status) window.MaktabaDownloads.record('book', item, status);
+  if (patch) window.MaktabaDownloads.update('book', item.id, patch);
+}
+
+async function downloadVolume(book, vol, btn) {
+  if (!vol || !vol.pdf) return;
+  const key = dlKey(book, vol);
+  const existing = downloads.get(key);
+  if (existing && existing.status === 'downloading') return;
+  if (existing && existing.status === 'done' && existing.blobUrl) {
+    const a = document.createElement('a');
+    a.href = existing.blobUrl;
+    a.download = (book.title || 'kitab') + '-v' + vol.no + '.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return;
+  }
+  const original = btn ? btn.innerHTML : '';
+  const controller = new AbortController();
+  downloads.set(key, { book, vol, status: 'downloading', received: 0, total: 0, controller, blobUrl: null });
+  storeRecord(book, vol, 'downloading');
+  showManager();
+  renderDlEntry(key);
+  const card = btn ? btn.closest('.vol-card') : null;
+  const fill = card ? card.querySelector('.vol-progress-fill') : null;
+  const bar = card ? card.querySelector('.vol-progress') : null;
+  const setBtn = t => { if (btn) { btn.classList.add('downloading'); btn.innerHTML = esc(t); } };
+  try {
+    const res = await fetch(vol.pdf, { signal: controller.signal });
+    if (!res.ok) throw new Error('fetch failed: HTTP ' + res.status);
+    const total = parseInt(res.headers.get('content-length') || '0', 10);
+    const d = downloads.get(key);
+    d.total = total;
+    const reader = res.body.getReader();
+    const chunks = [];
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      d.received += value.length;
+      const p = total ? Math.round(d.received / total * 100) : 0;
+      setBtn(total ? p + '٪' : '…');
+      if (fill) { bar.classList.add('show'); fill.style.width = p + '%'; }
+      renderDlEntry(key);
+      storeRecord(book, vol, null, { progress: p });
+    }
+    const blob = new Blob(chunks, { type: 'application/pdf' });
+    d.blobUrl = URL.createObjectURL(blob);
+    d.status = 'done';
+    renderDlEntry(key);
+    storeRecord(book, vol, null, { status: 'done', progress: 100 });
+    const a = document.createElement('a');
+    a.href = d.blobUrl;
+    a.download = (book.title || 'kitab') + '-v' + vol.no + '.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (e) {
+    const d = downloads.get(key);
+    if (e && e.name === 'AbortError') {
+      downloads.delete(key);
+      const el = dlEntries.querySelector('[data-dl="' + key + '"]');
+      if (el) el.remove();
+      hideManagerIfEmpty();
+      if (window.MaktabaDownloads) window.MaktabaDownloads.remove('book', key);
+    } else if (d) {
+      if (/^(https?:|blob:)/i.test(vol.pdf)) {
+        const a = document.createElement('a');
+        a.href = vol.pdf;
+        a.download = (book.title || 'kitab') + '-v' + vol.no + '.pdf';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        d.status = 'done';
+        d.viaBrowser = true;
+        d.total = Math.max(d.received, 1);
+        d.received = d.total;
+        renderDlEntry(key);
+        storeRecord(book, vol, null, { status: 'done', progress: 100 });
+      } else {
+        d.status = 'failed';
+        renderDlEntry(key);
+        storeRecord(book, vol, null, { status: 'failed' });
+        if (card) {
+          let err = card.querySelector('.vol-error');
+          if (!err) { err = document.createElement('div'); err.className = 'vol-error'; card.appendChild(err); }
+          err.textContent = 'یہ فائل ڈاؤن لوڈ نہ ہو سکی — فائل چیک کریں';
+        }
+      }
+    }
+  }
+  if (btn) { btn.classList.remove('downloading'); btn.innerHTML = original; }
+  if (fill) fill.style.width = '';
+}
+
+/* ---------- integration hook: ایڈمن پینل / بیک اینڈ ---------- */
+window.MaktabaSection = {
+  section: 'books',
+  setItems: function (items) {
+    BOOKS.length = 0;
+    (items || []).forEach(b => BOOKS.push(b));
+    renderDetail();
+  }
+};
+
+renderDetail();
+</script>
+<script src="../assets/js/api.js"></script>
+</body>
+</html>

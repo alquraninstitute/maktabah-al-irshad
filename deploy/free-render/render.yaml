@@ -1,0 +1,28 @@
+# Maktabah Al-Irshad — Render free tier (Blueprint).
+# Deploy: push this repo to GitHub, then in Render: New -> Blueprint -> pick the repo.
+# WARNINGS (read README.md in this folder first): the free Postgres database
+# is time-limited and deleted; the filesystem is ephemeral, so uploaded
+# files are lost on restart. This is a TEST setup, not a permanent home.
+services:
+  - type: web
+    name: maktabah-api
+    env: docker
+    dockerfilePath: ./deploy/free-render/Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: maktabah-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_USERNAME
+        value: mustafa
+      - key: ALLOWED_ORIGINS
+        value: https://alquraninstitute.github.io,https://maktabah-api.onrender.com
+      - key: UPLOAD_DIR
+        value: /app/backend/uploads
+databases:
+  - name: maktabah-db
+    plan: free

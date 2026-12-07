@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ایڈمن پینل — مکتبۃ الارشاد | Maktabah Al-Irshad Admin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23171717'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23C9A653' stroke-width='2.5'/%3E%3Ccircle cx='19.5' cy='13.5' r='2' fill='%23C9A653'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<!-- ===================== LOGIN VIEW ===================== -->
+<div id="login-view" class="login-view" hidden>
+  <div class="login-card">
+    <div class="login-emblem">☪</div>
+    <h1 class="urdu-title">مکتبۃ الارشاد</h1>
+    <p class="login-sub">ایڈمن پینل &nbsp;·&nbsp; Admin Panel</p>
+    <p class="login-org">MEEM ONLINE ACADEMY</p>
+    <form id="login-form" autocomplete="off">
+      <label for="login-username">صارف نام <span class="en">Username</span></label>
+      <input id="login-username" name="username" type="text" required autocomplete="username" placeholder="admin">
+      <label for="login-password">پاس ورڈ <span class="en">Password</span></label>
+      <input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••">
+      <div id="login-error" class="form-error" hidden></div>
+      <button type="submit" class="btn btn-gold btn-block" id="login-btn">لاگ اِن &nbsp;·&nbsp; Log in</button>
+    </form>
+    <p class="login-note">پاس ورڈ بھول گئے؟ سرور پر یہ کمانڈ چلائیں:<br>
+      <code>python3 reset_admin_password.py admin</code><br>
+      <span class="en">(backend folder — server-side reset only, no email reset)</span></p>
+  </div>
+</div>
+
+<!-- ===================== APP VIEW ===================== -->
+<div id="app-view" class="app" hidden>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">☪</div>
+      <div>
+        <div class="brand-name urdu-title">مکتبۃ الارشاد</div>
+        <div class="brand-org">MEEM ONLINE ACADEMY</div>
+      </div>
+    </div>
+    <nav id="nav" class="nav">
+      <button data-section="dashboard" class="nav-item active">🏠 ڈیش بورڈ <span class="en">Dashboard</span></button>
+      <button data-section="biography" class="nav-item">📖 سوانح حیات <span class="en">Biography</span></button>
+      <button data-section="audio" class="nav-item">🎧 آڈیو <span class="en">Audio</span></button>
+      <button data-section="video" class="nav-item">🎬 ویڈیو <span class="en">Video</span></button>
+      <button data-section="books" class="nav-item">📚 کتب <span class="en">Books</span></button>
+      <button data-section="articles" class="nav-item">📰 مضامین <span class="en">Articles</span></button>
+      <button data-section="upload" class="nav-item">⬆️ اپ لوڈ <span class="en">Upload</span></button>
+      <button data-section="files" class="nav-item">🗂️ فائلز <span class="en">Files</span></button>
+      <button data-section="users" class="nav-item" id="nav-users" hidden>👥 صارفین <span class="en">Users</span></button>
+      <button data-section="testimonials" class="nav-item">💬 تاثرات <span class="en">Testimonials</span></button>
+      <button data-section="settings" class="nav-item">⚙️ ترتیبات <span class="en">Settings</span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="whoami">لاگ اِن: <strong id="whoami-user">—</strong> <span id="role-badge" class="badge" hidden></span></div>
+      <button id="logout-btn" class="btn btn-outline btn-block">لاگ آؤٹ · Log out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button id="hamburger" class="btn btn-outline hamburger" type="button" aria-label="Menu">☰</button>
+      <h2 id="page-title" class="urdu-title">ڈیش بورڈ</h2>
+      <span id="page-title-en" class="page-title-en">Dashboard</span>
+    </header>
+    <div id="toast" class="toast" hidden></div>
+
+    <!-- Dashboard -->
+    <section id="section-dashboard" class="view">
+      <div id="stats-grid" class="stats-grid"></div>
+      <div class="card">
+        <h3>جائزہ · Overview</h3>
+        <p class="muted">یہاں تمام مواد کی تعداد دکھائی جاتی ہے۔ صرف <strong>شائع شدہ (Published)</strong> مواد عوامی ایپ میں نظر آتا ہے — مسودہ، زیرِ جائزہ یا محفوظ شدہ مواد عوام کو نظر نہیں آتا۔</p>
+        <p class="muted">Only <strong>Published</strong> items appear in the public app. Drafts, items under review and archived items are hidden from the public.</p>
+        <div id="pending-box" class="pending-box" hidden></div>
+      </div>
+      <div class="dash-lists">
+        <div class="card">
+          <h3>حالیہ اپ لوڈز · Recent uploads</h3>
+          <div id="recent-uploads"><p class="muted">لوڈ ہو رہا ہے… Loading…</p></div>
+        </div>
+        <div class="card">
+          <h3>حالیہ سرگرمی · Recent activity</h3>
+          <div id="recent-activity"><p class="muted">لوڈ ہو رہا ہے… Loading…</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bulk / folder upload -->
+    <section id="section-upload" class="view" hidden>
+      <div class="card">
+        <h3>مرحلہ ۱ — سیکشن منتخب کریں · Step 1 — Pick a section</h3>
+        <p class="muted">پہلے سیکشن منتخب کرنا لازمی ہے — فائلیں اسی سیکشن میں مسودہ (Draft) کے طور پر محفوظ ہوں گی۔</p>
+        <div id="upload-sections" class="upload-sections"></div>
+      </div>
+      <div class="card">
+        <h3>مرحلہ ۲ — فائلیں منتخب کریں · Step 2 — Choose files</h3>
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <div class="dropzone-big">📂 فائلیں یہاں گھسیٹیں · Drag &amp; drop files here</div>
+          <p class="muted">یا نیچے سے منتخب کریں · or choose below (Android پر فائل مینیجر کھل جائے گا)۔</p>
+          <div class="dropzone-btns">
+            <label class="btn btn-gold" for="bulk-files">فائلیں منتخب کریں · Choose files</label>
+            <input id="bulk-files" type="file" multiple hidden>
+            <label class="btn btn-outline" for="bulk-folder">پورا فولڈر منتخب کریں · Choose whole folder</label>
+            <input id="bulk-folder" type="file" webkitdirectory hidden>
+          </div>
+          <p class="muted" id="bulk-count"></p>
+        </div>
+        <div id="bulk-list" class="bulk-list"></div>
+        <div id="bulk-overall" class="upload-progress" style="display:none"><div></div></div>
+        <p class="muted" id="bulk-overall-label"></p>
+        <div class="modal-actions">
+          <button id="bulk-clear" class="btn btn-outline" type="button">صاف کریں · Clear</button>
+          <button id="bulk-start" class="btn btn-gold" type="button" disabled>اپ لوڈ شروع کریں · Start upload</button>
+        </div>
+        <div id="bulk-error" class="form-error" hidden></div>
+        <div id="bulk-results" class="bulk-results"></div>
+      </div>
+      <div class="card draft-note">
+        <strong>⚠️ اہم نوٹ · Important:</strong> اپ لوڈ شدہ تمام فائلیں <strong>مسودہ (Draft)</strong> کے طور پر محفوظ ہوتی ہیں اور <strong>خودکار طور پر شائع نہیں ہوتیں</strong>۔ عوامی ایپ میں دکھانے کے لیے ہر آئٹم کو متعلقہ سیکشن میں جا کر <strong>شائع شدہ (Published)</strong> کرنا ہوگا۔
+        <br><span class="en">All uploads are saved as DRAFT and never auto-publish. Publish each item from its section to make it public.</span>
+      </div>
+    </section>
+
+    <!-- File manager -->
+    <section id="section-files" class="view" hidden>
+      <div class="toolbar">
+        <input id="files-search" type="search" placeholder="تلاش کریں… Search filename…" aria-label="Search files">
+        <select id="files-section-filter" aria-label="Filter by section">
+          <option value="">تمام سیکشن · All sections</option>
+          <option value="biography">سوانح حیات · Biography</option>
+          <option value="audio">آڈیو · Audio</option>
+          <option value="videos">ویڈیو · Video</option>
+          <option value="books">کتب · Books</option>
+          <option value="articles">مضامین · Articles</option>
+          <option value="testimonials">تاثرات · Testimonials</option>
+        </select>
+        <select id="files-type-filter" aria-label="Filter by file type">
+          <option value="">تمام اقسام · All types</option>
+          <option value="pdf">PDF</option>
+          <option value="audio">Audio</option>
+          <option value="video">Video</option>
+          <option value="image">Image</option>
+          <option value="text">Text</option>
+        </select>
+        <select id="files-sort" aria-label="Sort files">
+          <option value="created_at_desc">نئی پہلے · Newest first</option>
+          <option value="created_at_asc">پرانی پہلے · Oldest first</option>
+        </select>
+      </div>
+      <div id="files-error" class="form-error" hidden></div>
+      <div id="files-body" class="list-body"></div>
+      <div class="pagination">
+        <button id="files-prev" class="btn btn-outline">← پچھلا · Prev</button>
+        <span id="files-page-info" class="page-info">صفحہ 1 از 1</span>
+        <button id="files-next" class="btn btn-outline">اگلا · Next →</button>
+        <span id="files-total" class="muted"></span>
+      </div>
+    </section>
+
+    <!-- Users (admin only) -->
+    <section id="section-users" class="view" hidden>
+      <div class="card">
+        <h3>نیا صارف شامل کریں · Add user</h3>
+        <form id="user-form" autocomplete="off">
+          <label for="new-username">صارف نام <span class="en">Username</span></label>
+          <input id="new-username" type="text" required minlength="3" autocomplete="off">
+          <label for="new-password">پاس ورڈ (کم از کم 8 حروف) <span class="en">Password (min 8 chars)</span></label>
+          <input id="new-password" type="password" required minlength="8" autocomplete="new-password">
+          <label for="new-role">کردار <span class="en">Role</span></label>
+          <select id="new-role">
+            <option value="editor">ایڈیٹر · Editor</option>
+            <option value="admin">ایڈمن · Admin</option>
+          </select>
+          <div id="user-error" class="form-error" hidden></div>
+          <button type="submit" class="btn btn-gold">صارف بنائیں · Create user</button>
+        </form>
+        <p class="muted" style="margin-top:12px">ایڈیٹر صارفین کو حذف نہیں کر سکتے اور Users کا صفحہ نہیں دیکھ سکتے۔ پاس ورڈ بھول جانے پر سرور پر یہ کمانڈ چلائیں:<br><code>cd backend &amp;&amp; python3 reset_admin_password.py &lt;username&gt;</code></p>
+      </div>
+      <div class="card">
+        <h3>صارفین · Users</h3>
+        <div id="users-body" class="list-body"></div>
+      </div>
+    </section>
+
+    <!-- Generic list sections (biography / audio / video / books / articles / testimonials) -->
+    <section id="section-list" class="view" hidden>
+      <div id="bio-subtabs" class="subtabs" hidden>
+        <button data-bio="biography" class="subtab active">ابواب · Chapters</button>
+        <button data-bio="biography-attachments" class="subtab">منسلکات · Attachments (PDF)</button>
+      </div>
+      <div class="toolbar">
+        <input id="search-input" type="search" placeholder="تلاش کریں… Search…" aria-label="Search">
+        <select id="status-filter" aria-label="Filter by status">
+          <option value="">تمام حالتیں · All statuses</option>
+          <option value="draft">مسودہ · Draft</option>
+          <option value="review">زیرِ جائزہ · Under Review</option>
+          <option value="published">شائع شدہ · Published</option>
+          <option value="archived">محفوظ شدہ · Archived</option>
+        </select>
+        <span id="extra-filters"></span>
+        <button id="add-btn" class="btn btn-gold">＋ نیا شامل کریں · Add new</button>
+      </div>
+      <div id="list-error" class="form-error" hidden></div>
+      <div id="list-body" class="list-body"></div>
+      <div class="pagination">
+        <button id="prev-page" class="btn btn-outline">← پچھلا · Prev</button>
+        <span id="page-info" class="page-info">صفحہ 1 از 1</span>
+        <button id="next-page" class="btn btn-outline">اگلا · Next →</button>
+        <span id="total-info" class="muted"></span>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="section-settings" class="view" hidden>
+      <div class="card narrow">
+        <h3>پاس ورڈ تبدیل کریں · Change password</h3>
+        <form id="change-pw-form" autocomplete="off">
+          <label for="pw-current">موجودہ پاس ورڈ <span class="en">Current password</span></label>
+          <input id="pw-current" type="password" required autocomplete="current-password">
+          <label for="pw-new">نیا پاس ورڈ (کم از کم 8 حروف) <span class="en">New password (min 8 chars)</span></label>
+          <input id="pw-new" type="password" required minlength="8" autocomplete="new-password">
+          <label for="pw-new2">نیا پاس ورڈ دوبارہ <span class="en">Confirm new password</span></label>
+          <input id="pw-new2" type="password" required minlength="8" autocomplete="new-password">
+          <div id="pw-error" class="form-error" hidden></div>
+          <div id="pw-ok" class="form-ok" hidden></div>
+          <button type="submit" class="btn btn-gold">پاس ورڈ تبدیل کریں · Change password</button>
+        </form>
+      </div>
+      <div class="card narrow">
+        <h3>پاس ورڈ ری سیٹ · Password reset</h3>
+        <p class="muted">ای میل کے ذریعے پاس ورڈ ری سیٹ نہیں ہوتا۔ اگر پاس ورڈ بھول جائے تو سرور پر یہ کمانڈ چلائیں:</p>
+        <p><code>cd backend &amp;&amp; python3 reset_admin_password.py admin</code></p>
+        <p class="muted">There is no email-based password reset. If the password is lost, run the command above on the server — it prints a new password once.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ===================== EDIT MODAL ===================== -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="modal-title" class="urdu-title">نیا شامل کریں</h3>
+      <button id="modal-close" class="btn btn-outline" type="button">✕</button>
+    </div>
+    <form id="item-form" autocomplete="off">
+      <div id="form-fields"></div>
+      <div id="form-error" class="form-error" hidden></div>
+      <div class="modal-actions">
+        <button type="button" id="form-cancel" class="btn btn-outline">منسوخ · Cancel</button>
+        <button type="submit" class="btn btn-gold" id="form-save">محفوظ کریں · Save</button>
+      </div>
+    </form>
+    <div id="volumes-box" hidden>
+      <hr>
+      <h4>جلدیں · Volumes</h4>
+      <div id="volumes-list"></div>
+      <form id="volume-form" autocomplete="off">
+        <div class="vol-form-row">
+          <input id="vol-no" type="number" min="1" placeholder="جلد نمبر · Vol. no" required>
+          <input id="vol-title" type="text" placeholder="جلد کا عنوان · Volume title" required>
+          <input id="vol-pages" type="number" min="1" placeholder="صفحات · Pages">
+        </div>
+        <div class="upload-row" id="vol-upload-row"></div>
+        <button type="submit" class="btn btn-outline">جلد شامل کریں · Add volume</button>
+        <div id="vol-error" class="form-error" hidden></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PREVIEW MODAL ===================== -->
+<div id="preview-modal" class="modal" hidden>
+  <div class="modal-card preview-card">
+    <div class="modal-head">
+      <h3 id="preview-title" class="urdu-title">پیش نظارہ · Preview</h3>
+      <button id="preview-close" class="btn btn-outline" type="button">✕</button>
+    </div>
+    <div id="preview-tools" class="preview-tools" hidden>
+      <button id="preview-font-minus" class="btn btn-sm btn-outline" type="button">A−</button>
+      <button id="preview-font-plus" class="btn btn-sm btn-outline" type="button">A+</button>
+      <button id="preview-zoom-out" class="btn btn-sm btn-outline" type="button">− زوم</button>
+      <button id="preview-zoom-in" class="btn btn-sm btn-outline" type="button">+ زوم</button>
+    </div>
+    <div id="preview-body" class="preview-body"></div>
+    <div class="modal-actions">
+      <a id="preview-download" class="btn btn-outline" href="#" download>⬇️ ڈاؤن لوڈ · Download</a>
+      <a id="preview-reader" class="btn btn-outline" href="#" target="_blank" hidden>📖 کتاب ریڈر میں کھولیں · Open in book reader</a>
+      <button id="preview-close2" class="btn btn-gold" type="button">بند کریں · Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== CONFIRM MODAL ===================== -->
+<div id="confirm-modal" class="modal" hidden>
+  <div class="modal-card" style="max-width:480px">
+    <h3 id="confirm-title" class="urdu-title">تصدیق کریں · Confirm</h3>
+    <p id="confirm-text"></p>
+    <div class="modal-actions">
+      <button id="confirm-cancel" class="btn btn-outline" type="button">منسوخ · Cancel</button>
+      <button id="confirm-ok" class="btn btn-danger" type="button">جی ہاں، حذف کریں · Yes, delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="admin.js"></script>
+</body>
+</html>

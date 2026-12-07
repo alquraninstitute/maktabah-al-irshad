@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مضمون — مکتبۃ الارشاد</title>
+<style>
+  @font-face {
+    font-family: 'Nastaliq';
+    src: url('../NotoNastaliqUrdu.ttf') format('truetype');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; max-width: 720px; margin: 0 auto; height: 1280px; overflow: hidden; }
+  body {
+    background: #171717 url('../smoke-bg.png') center / cover no-repeat;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #F8F5EC;
+    position: relative;
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 90% 55% at 50% 30%, rgba(201,166,83,0.08) 0%, rgba(23,23,23,0) 55%),
+                radial-gradient(ellipse 120% 100% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.4) 100%);
+  }
+  .page { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+
+  /* ===== top bar: back + title ===== */
+  .topbar {
+    display: flex; align-items: center;
+    padding: 34px 28px 0;
+  }
+  .back {
+    flex: 0 0 48px; width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid #C9A653; border-radius: 50%;
+    color: #E7CC86; font-size: 26px; text-decoration: none; line-height: 1;
+    background: rgba(23,23,23,0.6);
+  }
+  .page-title {
+    flex: 1; text-align: center; min-width: 0;
+    font-family: 'Nastaliq', serif; font-size: 34px; line-height: 2;
+    background: linear-gradient(180deg, #F4E4B8 0%, #E7CC86 35%, #C9A653 68%, #A8843A 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin-left: 48px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .title-icon { flex: 0 0 48px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+  .title-icon svg { width: 40px; height: 40px; }
+
+  /* ===== reading progress bar ===== */
+  .progress-track { height: 4px; background: rgba(201,166,83,0.25); margin: 18px 28px 0; border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #C9A653, #E7CC86); border-radius: 2px; transition: width 0.15s linear; }
+
+  /* ===== toolbar ===== */
+  .toolbar { display: flex; align-items: center; gap: 10px; padding: 16px 28px 0; }
+  .tool-btn {
+    font-family: Georgia, serif; font-size: 19px;
+    color: #E7CC86; background: rgba(23,23,23,0.72);
+    border: 1.5px solid #C9A653; border-radius: 999px;
+    min-width: 52px; height: 44px; padding: 0 14px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .tool-btn svg { width: 20px; height: 20px; }
+  .tool-btn .lbl { font-family: 'Nastaliq', serif; font-size: 20px; line-height: 1.7; }
+  .tool-btn.active { background: rgba(201,166,83,0.25); border-color: #E7CC86; color: #F4E4B8; }
+  .tool-spacer { flex: 1; }
+
+  /* ===== in-article find ===== */
+  .find-bar { padding: 12px 28px 0; }
+  .find-bar.hidden { display: none; }
+  .find-box {
+    display: flex; align-items: center; gap: 8px;
+    border: 1.5px solid #C9A653; border-radius: 999px;
+    background: rgba(23,23,23,0.72);
+    padding: 4px 8px 4px 16px;
+  }
+  .find-box input {
+    flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+    font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.9;
+    color: #F8F5EC; padding: 0;
+  }
+  .find-box input::placeholder { color: rgba(248,245,236,0.45); }
+  .find-count { font-family: Georgia, serif; font-size: 15px; color: #E7CC86; min-width: 52px; text-align: center; direction: ltr; white-space: nowrap; }
+  .find-nav {
+    flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: transparent; color: #E7CC86;
+    cursor: pointer; font-size: 18px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .find-nav:disabled { opacity: 0.35; cursor: default; }
+
+  /* ===== meta header block ===== */
+  .meta-block {
+    margin: 18px 28px 0; padding: 14px 20px 12px;
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    border: 1.5px solid #C9A653; border-radius: 18px;
+  }
+  .meta-block.hidden { display: none; }
+  .meta-title { font-family: 'Nastaliq', serif; font-size: 30px; line-height: 1.9; color: #F4E4B8; text-align: center; }
+  .meta-rows { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; margin-top: 8px; align-items: center; }
+  .meta-rows span { font-family: Georgia, serif; font-size: 15px; letter-spacing: 0.5px; color: #E7CC86; }
+  .meta-rows .src { font-family: 'Nastaliq', serif; font-size: 22px; line-height: 1.8; color: #F8F5EC; }
+  .meta-rows .tag {
+    font-family: 'Nastaliq', serif; font-size: 18px; line-height: 1.8;
+    border: 1px solid rgba(201,166,83,0.6); border-radius: 999px; padding: 0 12px; color: #E7CC86;
+  }
+
+  /* ===== reading area (scrolls) ===== */
+  .reader-body {
+    flex: 1; overflow-y: auto;
+    padding: 20px 34px 16px;
+    scrollbar-width: thin; scrollbar-color: #C9A653 transparent;
+  }
+  .reader-body::-webkit-scrollbar { width: 5px; }
+  .reader-body::-webkit-scrollbar-thumb { background: #C9A653; border-radius: 3px; }
+  .reader-body::-webkit-scrollbar-track { background: transparent; }
+  .article-text {
+    font-family: 'Nastaliq', serif;
+    font-size: 26px; line-height: 2.3;
+    color: #F8F5EC;
+    text-align: justify;
+  }
+  .article-text p { margin-bottom: 18px; }
+  .article-text mark {
+    background: rgba(201,166,83,0.45); color: #F4E4B8;
+    border-radius: 4px; padding: 0 2px;
+  }
+  .article-text mark.current {
+    background: #C9A653; color: #171717;
+  }
+
+  /* ===== empty state ===== */
+  .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 70px 20px 0; }
+  .empty-state.hidden { display: none; }
+  .empty-icon {
+    width: 110px; height: 110px; border: 1.5px solid #C9A653; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(201,166,83,0.08);
+  }
+  .empty-icon svg { width: 58px; height: 58px; }
+  .empty-title { font-family: 'Nastaliq', serif; font-size: 30px; line-height: 2.1; color: #F4E4B8; margin-top: 30px; }
+  .empty-sub { font-family: 'Nastaliq', serif; font-size: 22px; line-height: 2; color: rgba(248,245,236,0.6); margin-top: 8px; }
+
+  /* ===== toast ===== */
+  .toast {
+    position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%);
+    background: rgba(16,13,6,0.96); border: 1.5px solid #C9A653; border-radius: 999px;
+    color: #F4E4B8; font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.8;
+    padding: 6px 24px 8px; white-space: nowrap; opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease; z-index: 5;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ===== footer line ===== */
+  .footer { text-align: center; padding: 6px 0 10px; }
+  .footer .rule { width: 64px; height: 1px; background: #C9A653; margin: 0 auto 10px; opacity: 0.8; }
+  .footer .name { font-family: Georgia, serif; font-size: 18px; letter-spacing: 5px; color: #E7CC86; text-transform: uppercase; }
+
+  @media (max-width: 480px) {
+    .topbar { padding: 24px 16px 0; }
+    .back { flex-basis: 42px; width: 42px; height: 42px; font-size: 22px; }
+    .page-title { font-size: 26px; margin-left: 42px; }
+    .title-icon { flex-basis: 42px; width: 42px; height: 42px; }
+    .title-icon svg { width: 32px; height: 32px; }
+    .progress-track { margin: 14px 16px 0; }
+    .toolbar { padding: 12px 16px 0; gap: 8px; }
+    .tool-btn { min-width: 46px; height: 40px; font-size: 17px; padding: 0 11px; }
+    .tool-btn .lbl { font-size: 18px; }
+    .find-bar { padding: 10px 16px 0; }
+    .find-box input { font-size: 19px; }
+    .meta-block { margin: 14px 16px 0; padding: 12px 16px 10px; }
+    .meta-title { font-size: 25px; }
+    .meta-rows .src { font-size: 20px; }
+    .reader-body { padding: 16px 22px 12px; }
+    .article-text { font-size: 24px; line-height: 2.2; }
+    .empty-title { font-size: 24px; }
+    .empty-sub { font-size: 19px; }
+    .empty-icon { width: 88px; height: 88px; }
+    .empty-icon svg { width: 46px; height: 46px; }
+    .footer .name { font-size: 15px; letter-spacing: 4px; }
+  }
+</style>
+</head>
+<body>
+  <div class="vignette"></div>
+  <div class="page">
+
+    <div class="topbar">
+      <a class="back" href="mazameen.html">&#8594;</a>
+      <div class="page-title" id="pageTitle">مضمون</div>
+      <div class="title-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="7" width="24" height="34" rx="3"/><path d="M18,15 H30 M18,21 H30 M18,27 H26"/></svg></div>
+    </div>
+
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="toolbar" id="toolbar">
+      <button class="tool-btn" id="btnFontDown" title="حروف چھوٹے کریں">A−</button>
+      <button class="tool-btn" id="btnFontUp" title="حروف بڑے کریں">A+</button>
+      <span class="tool-spacer"></span>
+      <button class="tool-btn" id="btnBookmark" title="نشان لگائیں">
+        <svg id="iconBmOff" viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6,3 L18,3 L18,21 L12,16 L6,21 Z"/></svg>
+        <svg id="iconBmOn" viewBox="0 0 24 24" fill="#E7CC86" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M6,3 L18,3 L18,21 L12,16 L6,21 Z"/></svg>
+        <span class="lbl" id="bmLabel">نشان لگائیں</span>
+      </button>
+      <button class="tool-btn" id="btnShare" title="شیئر کریں">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6,13.5 L15.4,17.5 M15.4,6.5 L8.6,10.5"/></svg>
+        <span class="lbl">شیئر</span>
+      </button>
+      <button class="tool-btn" id="btnFind" title="متن میں تلاش کریں">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5,16.5 L21,21"/></svg>
+        <span class="lbl">تلاش</span>
+      </button>
+    </div>
+
+    <div class="find-bar hidden" id="findBar">
+      <div class="find-box">
+        <input id="findInput" type="search" placeholder="متن میں لفظ تلاش کریں…" aria-label="متن میں تلاش">
+        <span class="find-count" id="findCount">۰ / ۰</span>
+        <button class="find-nav" id="findPrev" title="پچھلا" disabled>↑</button>
+        <button class="find-nav" id="findNext" title="اگلا" disabled>↓</button>
+      </div>
+    </div>
+
+    <div class="meta-block hidden" id="metaBlock">
+      <div class="meta-title" id="metaTitle"></div>
+      <div class="meta-rows" id="metaRows"></div>
+    </div>
+
+    <main class="reader-body" id="readerBody">
+      <div class="article-text" id="articleText"></div>
+      <div class="empty-state hidden" id="emptyState">
+        <div class="empty-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="7" width="24" height="34" rx="3"/><path d="M18,15 H30 M18,21 H30 M18,27 H26"/></svg></div>
+        <div class="empty-title">مضمون نہیں ملا</div>
+        <div class="empty-sub">یہ مضمون موجود نہیں ہے — فہرست سے دوبارہ کھولیں۔</div>
+      </div>
+    </main>
+
+    <div class="footer">
+      <div class="rule"></div>
+      <div class="name">Meem Online Academy</div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+  </div>
+
+<script>
+/* ============================================================
+   اصل مضامین کا ڈیٹا — مضامین کی فہرست والے صفحے
+   (pages/mazameen.html) جیسی ہی شکل:
+   { id: "a-01",
+     title: "مضمون کا عنوان",
+     body: "مکمل مضمون کا متن…",
+     source: "اخبار کا نام",
+     date: "6 دسمبر 2026",
+     issue: "123",
+     page: "4",
+     category: "زمرہ",
+     pdf: "articles/a-01.pdf",
+     allowDownload: true,
+     status: "published" }
+   یہ صفحہ مضمون فہرست والے صفحے سے کھلتا ہے، جو منتخب مضامین
+   اسی ٹیب میں محفوظ کر دیتا ہے — اس لیے الگ سے کوئی اے پی آئی
+   کال نہیں کی جاتی۔ فہرست خالی ہو تو "مضمون نہیں ملا" دکھایا
+   جاتا ہے — کوئی جعلی مواد نہیں بنایا جاتا۔
+   ============================================================ */
+const ARTICLES = [];
+
+const STORE_KEY = 'maktaba_articles_v1';
+const FONT_KEY = 'maktaba_article_font_px';
+const BM_KEY = 'maktaba_article_bookmarks';
+const FONT_MIN = 20, FONT_MAX = 38, FONT_STEP = 2, FONT_DEFAULT = 26;
+
+const pageTitle = document.getElementById('pageTitle');
+const progressFill = document.getElementById('progressFill');
+const toolbar = document.getElementById('toolbar');
+const readerBody = document.getElementById('readerBody');
+const articleText = document.getElementById('articleText');
+const metaBlock = document.getElementById('metaBlock');
+const metaTitle = document.getElementById('metaTitle');
+const metaRows = document.getElementById('metaRows');
+const emptyState = document.getElementById('emptyState');
+const toastEl = document.getElementById('toast');
+const btnFontDown = document.getElementById('btnFontDown');
+const btnFontUp = document.getElementById('btnFontUp');
+const btnBookmark = document.getElementById('btnBookmark');
+const iconBmOff = document.getElementById('iconBmOff');
+const iconBmOn = document.getElementById('iconBmOn');
+const bmLabel = document.getElementById('bmLabel');
+const btnShare = document.getElementById('btnShare');
+const btnFind = document.getElementById('btnFind');
+const findBar = document.getElementById('findBar');
+const findInput = document.getElementById('findInput');
+const findCount = document.getElementById('findCount');
+const findPrev = document.getElementById('findPrev');
+const findNext = document.getElementById('findNext');
+
+let currentArticle = null;
+let fontPx = FONT_DEFAULT;
+let matches = [];
+let matchIndex = -1;
+let toastTimer = null;
+
+function esc(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+function getId() {
+  try { return new URLSearchParams(window.location.search).get('id'); } catch (e) { return null; }
+}
+
+function loadStored() {
+  try {
+    const raw = sessionStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const arr = JSON.parse(raw);
+    if (Array.isArray(arr) && arr.length) {
+      ARTICLES.length = 0;
+      ARTICLES.push.apply(ARTICLES, arr);
+    }
+  } catch (e) { /* ignore */ }
+}
+function persistStored() {
+  try { sessionStorage.setItem(STORE_KEY, JSON.stringify(ARTICLES)); } catch (e) { /* ignore */ }
+}
+
+/* ---------- rendering ---------- */
+function renderArticle() {
+  const id = getId();
+  currentArticle = id ? ARTICLES.find(a => String(a.id) === String(id)) : null;
+  clearFind();
+  if (!currentArticle) {
+    pageTitle.textContent = 'مضمون';
+    document.title = 'مضمون — مکتبۃ الارشاد';
+    metaBlock.classList.add('hidden');
+    articleText.innerHTML = '';
+    toolbar.style.display = 'none';
+    findBar.classList.add('hidden');
+    progressFill.style.width = '0%';
+    emptyState.classList.remove('hidden');
+    return;
+  }
+  const it = currentArticle;
+  toolbar.style.display = 'flex';
+  emptyState.classList.add('hidden');
+  pageTitle.textContent = it.title;
+  document.title = it.title + ' — مکتبۃ الارشاد';
+  metaTitle.textContent = it.title;
+  metaRows.innerHTML =
+    (it.source ? '<span class="src">' + esc(it.source) + '</span>' : '') +
+    (it.date ? '<span>' + esc(it.date) + '</span>' : '') +
+    (it.issue ? '<span>شمارہ ' + esc(it.issue) + '</span>' : '') +
+    (it.page ? '<span>صفحہ ' + esc(it.page) + '</span>' : '') +
+    (it.category ? '<span class="tag">' + esc(it.category) + '</span>' : '');
+  metaBlock.classList.remove('hidden');
+  const paras = String(it.body || '').split(/\n+/).filter(p => p.trim().length > 0);
+  articleText.innerHTML = paras.map(p =>
+    '<p data-text="' + esc(p.trim()) + '">' + esc(p.trim()) + '</p>').join('');
+  applyFontSize();
+  updateBookmarkBtn();
+  readerBody.scrollTop = 0;
+  updateProgress();
+}
+
+/* ---------- reading progress ---------- */
+function updateProgress() {
+  const max = readerBody.scrollHeight - readerBody.clientHeight;
+  const pct = max > 0 ? Math.min(100, Math.max(0, readerBody.scrollTop / max * 100)) : 0;
+  progressFill.style.width = pct + '%';
+}
+readerBody.addEventListener('scroll', updateProgress);
+
+/* ---------- font size (persisted) ---------- */
+function loadFontSize() {
+  try {
+    const v = parseInt(localStorage.getItem(FONT_KEY) || '', 10);
+    if (v >= FONT_MIN && v <= FONT_MAX) fontPx = v;
+  } catch (e) { /* ignore */ }
+}
+function applyFontSize() {
+  articleText.style.fontSize = fontPx + 'px';
+  try { localStorage.setItem(FONT_KEY, String(fontPx)); } catch (e) { /* ignore */ }
+}
+btnFontDown.addEventListener('click', () => {
+  fontPx = Math.max(FONT_MIN, fontPx - FONT_STEP);
+  applyFontSize();
+});
+btnFontUp.addEventListener('click', () => {
+  fontPx = Math.min(FONT_MAX, fontPx + FONT_STEP);
+  applyFontSize();
+});
+
+/* ---------- bookmark (persisted per article) ---------- */
+function readBookmarks() {
+  try { return JSON.parse(localStorage.getItem(BM_KEY) || '{}'); } catch (e) { return {}; }
+}
+function isBookmarked() {
+  if (!currentArticle) return false;
+  return !!readBookmarks()[String(currentArticle.id)];
+}
+function updateBookmarkBtn() {
+  const on = isBookmarked();
+  iconBmOff.style.display = on ? 'none' : '';
+  iconBmOn.style.display = on ? '' : 'none';
+  bmLabel.textContent = on ? 'محفوظ شدہ' : 'نشان لگائیں';
+  btnBookmark.classList.toggle('active', on);
+}
+btnBookmark.addEventListener('click', () => {
+  if (!currentArticle) return;
+  const all = readBookmarks();
+  const key = String(currentArticle.id);
+  if (all[key]) { delete all[key]; showToast('نشان ہٹا دیا گیا'); }
+  else { all[key] = true; showToast('مضمون محفوظ ہو گیا'); }
+  try { localStorage.setItem(BM_KEY, JSON.stringify(all)); } catch (e) { /* ignore */ }
+  updateBookmarkBtn();
+});
+
+/* ---------- share ---------- */
+btnShare.addEventListener('click', async () => {
+  if (!currentArticle) return;
+  const url = window.location.href;
+  const text = currentArticle.title + (currentArticle.source ? ' — ' + currentArticle.source : '');
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: currentArticle.title, text: text, url: url });
+      showToast('شیئر ہو گیا');
+      return;
+    }
+    throw new Error('no share');
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    try {
+      await navigator.clipboard.writeText(text + '\n' + url);
+      showToast('لنک کاپی ہو گیا');
+    } catch (err) {
+      showToast('شیئر دستیاب نہیں');
+    }
+  }
+});
+
+/* ---------- in-article search ---------- */
+btnFind.addEventListener('click', () => {
+  findBar.classList.toggle('hidden');
+  if (!findBar.classList.contains('hidden')) findInput.focus();
+  else clearFind();
+});
+
+function clearFind() {
+  matches = [];
+  matchIndex = -1;
+  findCount.textContent = '۰ / ۰';
+  findPrev.disabled = true;
+  findNext.disabled = true;
+  articleText.querySelectorAll('p').forEach(p => { p.innerHTML = esc(p.dataset.text || p.textContent); });
+}
+
+function runFind() {
+  const q = findInput.value.trim();
+  articleText.querySelectorAll('p').forEach(p => { p.innerHTML = esc(p.dataset.text || p.textContent); });
+  matches = [];
+  matchIndex = -1;
+  if (!q) {
+    findCount.textContent = '۰ / ۰';
+    findPrev.disabled = true;
+    findNext.disabled = true;
+    return;
+  }
+  const eq = esc(q);
+  articleText.querySelectorAll('p').forEach(p => {
+    const raw = p.dataset.text || '';
+    if (!raw.includes(q)) return;
+    const parts = esc(raw).split(eq);
+    p.innerHTML = parts.join('<mark>' + eq + '</mark>');
+  });
+  matches = Array.from(articleText.querySelectorAll('mark'));
+  if (matches.length > 0) {
+    matchIndex = 0;
+    findPrev.disabled = false;
+    findNext.disabled = false;
+    jumpToMatch(0);
+  } else {
+    findCount.textContent = '۰ / ۰';
+    findPrev.disabled = true;
+    findNext.disabled = true;
+  }
+}
+
+function jumpToMatch(i) {
+  if (!matches.length) return;
+  matchIndex = (i + matches.length) % matches.length;
+  matches.forEach(m => m.classList.remove('current'));
+  const el = matches[matchIndex];
+  el.classList.add('current');
+  findCount.textContent = (matchIndex + 1) + ' / ' + matches.length;
+  el.scrollIntoView({ block: 'center' });
+}
+
+findInput.addEventListener('input', runFind);
+findNext.addEventListener('click', () => jumpToMatch(matchIndex + 1));
+findPrev.addEventListener('click', () => jumpToMatch(matchIndex - 1));
+
+/* ---------- admin integration hook ---------- */
+window.MaktabaSection = {
+  section: 'articles',
+  setItems: function (items) {
+    if (!Array.isArray(items)) return;
+    ARTICLES.length = 0;
+    ARTICLES.push.apply(ARTICLES, items);
+    persistStored();
+    renderArticle();
+  }
+};
+
+loadFontSize();
+loadStored();
+renderArticle();
+</script>
+<script src="../assets/js/api.js"></script>
+</body>
+</html>

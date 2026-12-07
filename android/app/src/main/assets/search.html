@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تلاش — مکتبۃ الارشاد</title>
+<style>
+  @font-face {
+    font-family: 'Nastaliq';
+    src: url('NotoNastaliqUrdu.ttf') format('truetype');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; max-width: 720px; margin: 0 auto; height: 1280px; overflow: hidden; }
+  body {
+    background: #171717 url('smoke-bg.png') center / cover no-repeat;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #F8F5EC;
+    position: relative;
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 90% 55% at 50% 30%, rgba(201,166,83,0.08) 0%, rgba(23,23,23,0) 55%),
+                radial-gradient(ellipse 120% 100% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.4) 100%);
+  }
+  .page { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+
+  /* ===== top bar: back + title ===== */
+  .topbar {
+    display: flex; align-items: center;
+    padding: 34px 28px 0;
+  }
+  .back {
+    flex: 0 0 48px; width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid #C9A653; border-radius: 50%;
+    color: #E7CC86; font-size: 26px; text-decoration: none; line-height: 1;
+    background: rgba(23,23,23,0.6);
+  }
+  .page-title {
+    flex: 1; text-align: center;
+    font-family: 'Nastaliq', serif; font-size: 40px; line-height: 2;
+    background: linear-gradient(180deg, #F4E4B8 0%, #E7CC86 35%, #C9A653 68%, #A8843A 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin-left: 48px;
+  }
+  .title-icon { flex: 0 0 48px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+  .title-icon svg { width: 40px; height: 40px; }
+
+  /* ===== search ===== */
+  .search-wrap { padding: 22px 28px 0; }
+  .search-box {
+    display: flex; align-items: center; gap: 10px;
+    border: 1.5px solid #C9A653; border-radius: 999px;
+    background: rgba(23,23,23,0.72);
+    padding: 6px 18px;
+  }
+  .search-box svg { flex: 0 0 24px; width: 24px; height: 24px; }
+  .search-box input {
+    flex: 1; background: transparent; border: none; outline: none;
+    font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.9;
+    color: #F8F5EC; padding: 0;
+  }
+  .search-box input::placeholder { color: rgba(248,245,236,0.45); }
+
+  /* ===== total count ===== */
+  .total-line {
+    text-align: center; padding: 14px 28px 0;
+    font-family: 'Nastaliq', serif; font-size: 22px; line-height: 1.9; color: #E7CC86;
+  }
+  .total-line.hidden { display: none; }
+
+  /* ===== list (scrolls) ===== */
+  .list { flex: 1; overflow-y: auto; padding: 18px 28px 16px; scrollbar-width: thin; scrollbar-color: #C9A653 transparent; }
+  .list::-webkit-scrollbar { width: 5px; }
+  .list::-webkit-scrollbar-thumb { background: #C9A653; border-radius: 3px; }
+  .list::-webkit-scrollbar-track { background: transparent; }
+
+  /* ===== empty state ===== */
+  .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 70px 20px 0; }
+  .empty-icon {
+    width: 110px; height: 110px; border: 1.5px solid #C9A653; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(201,166,83,0.08);
+  }
+  .empty-icon svg { width: 58px; height: 58px; }
+  .empty-title { font-family: 'Nastaliq', serif; font-size: 30px; line-height: 2.1; color: #F4E4B8; margin-top: 30px; }
+  .empty-sub { font-family: 'Nastaliq', serif; font-size: 22px; line-height: 2; color: rgba(248,245,236,0.6); margin-top: 8px; }
+
+  /* ===== group heading ===== */
+  .group-head { display: flex; align-items: center; gap: 12px; margin: 26px 0 12px; }
+  .group-head:first-child { margin-top: 4px; }
+  .group-title { font-family: 'Nastaliq', serif; font-size: 28px; line-height: 1.9; color: #F4E4B8; white-space: nowrap; }
+  .group-count {
+    font-family: Georgia, serif; font-size: 15px; color: #E7CC86; direction: ltr;
+    border: 1px solid rgba(201,166,83,0.6); border-radius: 999px; padding: 1px 12px; white-space: nowrap;
+  }
+  .group-line { flex: 1; height: 1px; background: rgba(201,166,83,0.5); }
+
+  /* ===== result card ===== */
+  .result-card {
+    display: block; text-decoration: none;
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    padding: 16px 20px 14px; margin-bottom: 14px;
+  }
+  .result-card:active { border-color: #E7CC86; }
+  .card-title { font-family: 'Nastaliq', serif; font-size: 27px; line-height: 1.9; color: #F4E4B8; }
+  .card-snippet { font-family: 'Nastaliq', serif; font-size: 20px; line-height: 2; color: rgba(248,245,236,0.8); margin-top: 2px; }
+  .card-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; align-items: center; }
+  .card-meta span { font-family: Georgia, serif; font-size: 15px; letter-spacing: 0.5px; color: #E7CC86; opacity: 0.9; }
+  .card-meta .tag {
+    font-family: 'Nastaliq', serif; font-size: 18px; line-height: 1.8;
+    border: 1px solid rgba(201,166,83,0.6); border-radius: 999px; padding: 0 12px;
+    color: #E7CC86; opacity: 1;
+  }
+
+  /* ===== footer line ===== */
+  .footer { text-align: center; padding: 6px 0 10px; }
+  .footer .rule { width: 64px; height: 1px; background: #C9A653; margin: 0 auto 10px; opacity: 0.8; }
+  .footer .name { font-family: Georgia, serif; font-size: 18px; letter-spacing: 5px; color: #E7CC86; text-transform: uppercase; }
+
+  @media (max-width: 480px) {
+    .topbar { padding: 24px 16px 0; }
+    .back { flex-basis: 42px; width: 42px; height: 42px; font-size: 22px; }
+    .page-title { font-size: 30px; margin-left: 42px; }
+    .title-icon { flex-basis: 42px; width: 42px; height: 42px; }
+    .title-icon svg { width: 32px; height: 32px; }
+    .search-wrap { padding: 16px 16px 0; }
+    .search-box input { font-size: 20px; }
+    .total-line { font-size: 19px; padding: 10px 16px 0; }
+    .list { padding: 14px 16px 12px; }
+    .empty-title { font-size: 24px; }
+    .empty-sub { font-size: 19px; }
+    .empty-icon { width: 88px; height: 88px; }
+    .empty-icon svg { width: 46px; height: 46px; }
+    .group-title { font-size: 24px; }
+    .card-title { font-size: 24px; }
+    .card-snippet { font-size: 19px; }
+    .footer .name { font-size: 15px; letter-spacing: 4px; }
+  }
+</style>
+</head>
+<body>
+  <div class="vignette"></div>
+  <div class="page">
+
+    <div class="topbar">
+      <a class="back" href="home.html">&#8594;</a>
+      <div class="page-title">تلاش</div>
+      <div class="title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5,16.5 L21,21"/></svg></div>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5,16.5 L21,21"/></svg>
+        <input id="searchInput" type="search" placeholder="تمام حصوں میں تلاش کریں…" aria-label="تلاش">
+      </div>
+    </div>
+
+    <div class="total-line hidden" id="totalLine"></div>
+
+    <main class="list" id="list">
+      <div id="results"></div>
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5,16.5 L21,21"/></svg></div>
+        <div class="empty-title" id="emptyTitle">تلاش کے لیے کچھ لکھیں</div>
+        <div class="empty-sub" id="emptySub">اوپر والے خانے میں کوئی لفظ لکھیں — سوانح حیات، آڈیو، ویڈیو، کتب، مضامین اور تاثرات میں تلاش ہوگی۔</div>
+      </div>
+    </main>
+
+    <div class="footer">
+      <div class="rule"></div>
+      <div class="name">Meem Online Academy</div>
+    </div>
+
+  </div>
+
+<script>
+/* ============================================================
+   عالمی تلاش — تمام چھ حصوں میں ایک ساتھ تلاش
+   GET /api/v1/search?q=  (گروپ شدہ نتائج)
+   API کا پتہ: window.MAKTABA_API_BASE || 'http://127.0.0.1:8000/api/v1'
+   ============================================================ */
+const API_BASE = (window.MAKTABA_API_BASE || 'http://127.0.0.1:8000/api/v1').replace(/\/$/, '');
+
+const searchInput = document.getElementById('searchInput');
+const resultsEl = document.getElementById('results');
+const emptyState = document.getElementById('emptyState');
+const emptyTitle = document.getElementById('emptyTitle');
+const emptySub = document.getElementById('emptySub');
+const totalLine = document.getElementById('totalLine');
+
+/* حصوں کی ترتیب — ہوم اسکرین والی ترتیب */
+const SECTIONS = [
+  { key: 'biography',    title: 'سوانح حیات' },
+  { key: 'audio',        title: 'آڈیو بیانات' },
+  { key: 'videos',       title: 'ویڈیو بیانات' },
+  { key: 'books',        title: 'کتب' },
+  { key: 'articles',     title: 'مضامین' },
+  { key: 'testimonials', title: 'تاثرات' }
+];
+
+function esc(t) {
+  return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function snippet(text, maxLen) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  return t.length > (maxLen || 120) ? t.slice(0, maxLen || 120).trim() + '…' : t;
+}
+
+function fmtDuration(seconds) {
+  if (!seconds || !isFinite(seconds)) return '';
+  seconds = Math.floor(seconds);
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
+function showState(title, sub) {
+  resultsEl.innerHTML = '';
+  totalLine.classList.add('hidden');
+  emptyTitle.textContent = title;
+  emptySub.textContent = sub || '';
+  emptyState.style.display = 'flex';
+}
+
+function showHint() {
+  showState('تلاش کے لیے کچھ لکھیں',
+    'اوپر والے خانے میں کوئی لفظ لکھیں — سوانح حیات، آڈیو، ویڈیو، کتب، مضامین اور تاثرات میں تلاش ہوگی۔');
+}
+
+function showNoMatch(q) {
+  showState('تلاش کے مطابق کچھ نہیں ملا', 'دوسرا لفظ آزمائیں۔');
+}
+
+function showUnavailable() {
+  showState('تلاش فی الحال دستیاب نہیں', 'انٹرنیٹ یا سرور چیک کریں');
+}
+
+function showLoading() {
+  resultsEl.innerHTML = '';
+  totalLine.classList.add('hidden');
+  emptyTitle.textContent = 'تلاش ہو رہی ہے…';
+  emptySub.textContent = '';
+  emptyState.style.display = 'flex';
+}
+
+/* ہر حصے کی شے سے عنوان، خلاصہ، اضافی معلومات اور لنک بنائیں */
+function cardInfo(section, it) {
+  switch (section) {
+    case 'audio':
+      return { title: it.title, snip: snippet(it.description),
+               meta: it.topic ? '<span class="tag">' + esc(it.topic) + '</span>' : '',
+               href: 'pages/audio-bayanat.html' };
+    case 'videos':
+      return { title: it.title, snip: snippet(it.description),
+               meta: it.duration_seconds ? '<span>' + esc(fmtDuration(it.duration_seconds)) + '</span>' : '',
+               href: 'pages/video-bayanat.html' };
+    case 'books':
+      return { title: it.title, snip: snippet(it.description || it.intro),
+               meta: it.author ? '<span>' + esc(it.author) + '</span>' : '',
+               href: 'pages/book-detail.html?id=' + encodeURIComponent(it.id) };
+    case 'articles':
+      return { title: it.title, snip: snippet(it.description || it.body),
+               meta: (it.source ? '<span>' + esc(it.source) + '</span>' : '') +
+                     (it.category ? '<span class="tag">' + esc(it.category) + '</span>' : ''),
+               href: 'pages/article-reader.html?id=' + encodeURIComponent(it.id), article: it };
+    case 'testimonials':
+      return { title: it.person_name, snip: snippet(it.text),
+               meta: it.designation ? '<span>' + esc(it.designation) + '</span>' : '',
+               href: 'pages/tassurat.html' };
+    case 'biography':
+      return { title: it.title, snip: snippet(it.description || it.body),
+               meta: it.chapter_no ? '<span>باب ' + esc(it.chapter_no) + '</span>' : '',
+               href: 'pages/sawanih-hayat.html' };
+    default:
+      return { title: it.title, snip: '', meta: '', href: 'home.html' };
+  }
+}
+
+function renderResults(data) {
+  resultsEl.innerHTML = '';
+  let total = 0;
+  const groups = [];
+  SECTIONS.forEach(sec => {
+    const g = data && data[sec.key];
+    const items = (g && Array.isArray(g.items)) ? g.items : [];
+    const count = (g && typeof g.total === 'number') ? g.total : items.length;
+    if (items.length) {
+      total += count;
+      groups.push({ sec: sec, items: items, count: count });
+    }
+  });
+  if (groups.length === 0) {
+    showNoMatch();
+    return;
+  }
+  emptyState.style.display = 'none';
+  totalLine.textContent = 'کل نتائج: ' + total;
+  totalLine.classList.remove('hidden');
+  groups.forEach(g => {
+    const head = document.createElement('div');
+    head.className = 'group-head';
+    head.innerHTML =
+      '<div class="group-title">' + esc(g.sec.title) + '</div>' +
+      '<span class="group-count">' + g.count + (g.count === 1 ? ' نتیجہ' : ' نتائج') + '</span>' +
+      '<div class="group-line"></div>';
+    resultsEl.appendChild(head);
+    g.items.forEach(it => {
+      const info = cardInfo(g.sec.key, it);
+      const a = document.createElement('a');
+      a.className = 'result-card';
+      a.href = info.href;
+      a.dataset.section = g.sec.key;
+      a.dataset.id = it.id;
+      a.innerHTML =
+        '<div class="card-title">' + esc(info.title || '') + '</div>' +
+        (info.snip ? '<div class="card-snippet">' + esc(info.snip) + '</div>' : '') +
+        (info.meta ? '<div class="card-meta">' + info.meta + '</div>' : '');
+      /* مضمون کھولنے سے پہلے اسے ریڈر والی ذخیرہ گاہ میں رکھیں تاکہ
+         article-reader.html اسے sessionStorage سے پڑھ کر دکھا سکے */
+      if (info.article) {
+        a.addEventListener('click', () => storeArticle(info.article));
+      }
+      resultsEl.appendChild(a);
+    });
+  });
+}
+
+/* مضمون کو article-reader.html کی STORE_KEY میں محفوظ کریں */
+const ARTICLE_STORE_KEY = 'maktaba_articles_v1';
+function storeArticle(it) {
+  try {
+    let arr = [];
+    const raw = sessionStorage.getItem(ARTICLE_STORE_KEY);
+    if (raw) { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) arr = parsed; }
+    const mapped = {
+      id: it.id, title: it.title, body: it.body || '',
+      source: it.source || '', date: it.published_date || '',
+      issue: it.issue_no || '', page: it.page_no || '',
+      category: it.category || '', pdf: it.pdf_path || '',
+      allowDownload: it.allow_download !== false
+    };
+    const idx = arr.findIndex(x => String(x.id) === String(it.id));
+    if (idx >= 0) arr[idx] = mapped; else arr.push(mapped);
+    sessionStorage.setItem(ARTICLE_STORE_KEY, JSON.stringify(arr));
+  } catch (e) { /* ذخیرہ دستیاب نہیں — لنک پھر بھی کھلتا ہے */ }
+}
+
+let latestQuery = null;
+async function runSearch(q) {
+  latestQuery = q;
+  if (!q) { showHint(); return; }
+  showLoading();
+  try {
+    const res = await fetch(API_BASE + '/search?q=' + encodeURIComponent(q) + '&limit=10', { cache: 'no-store' });
+    if (!res.ok) throw new Error('search failed: HTTP ' + res.status);
+    const data = await res.json();
+    if (latestQuery !== q) return; /* پرانی درخواست کا جواب نظر انداز کریں */
+    renderResults(data);
+  } catch (e) {
+    if (latestQuery !== q) return;
+    showUnavailable();
+  }
+}
+
+/* ---------- تلاش کا خانہ (۳۰۰ ملی سیکنڈ انتظار) ---------- */
+let debounceTimer = null;
+searchInput.addEventListener('input', () => {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => {
+    const q = searchInput.value.trim();
+    try {
+      const url = new URL(location.href);
+      if (q) url.searchParams.set('q', q); else url.searchParams.delete('q');
+      history.replaceState(null, '', url);
+    } catch (e) { /* ignore */ }
+    runSearch(q);
+  }, 300);
+});
+
+/* ---------- شروع میں ?q= سے تلاش ---------- */
+(function init() {
+  let q = '';
+  try { q = new URLSearchParams(location.search).get('q') || ''; } catch (e) { q = ''; }
+  searchInput.value = q;
+  runSearch(q.trim());
+})();
+</script>
+</body>
+</html>

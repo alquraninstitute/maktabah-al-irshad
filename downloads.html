@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ڈاؤن لوڈز — مکتبۃ الارشاد</title>
+<style>
+  @font-face {
+    font-family: 'Nastaliq';
+    src: url('NotoNastaliqUrdu.ttf') format('truetype');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; max-width: 720px; margin: 0 auto; height: 1280px; overflow: hidden; }
+  body {
+    background: #171717 url('smoke-bg.png') center / cover no-repeat;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #F8F5EC;
+    position: relative;
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 90% 55% at 50% 30%, rgba(201,166,83,0.08) 0%, rgba(23,23,23,0) 55%),
+                radial-gradient(ellipse 120% 100% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.4) 100%);
+  }
+  .page { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+
+  /* ===== top bar: back + title ===== */
+  .topbar {
+    display: flex; align-items: center;
+    padding: 34px 28px 0;
+  }
+  .back {
+    flex: 0 0 48px; width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid #C9A653; border-radius: 50%;
+    color: #E7CC86; font-size: 26px; text-decoration: none; line-height: 1;
+    background: rgba(23,23,23,0.6);
+  }
+  .page-title {
+    flex: 1; text-align: center;
+    font-family: 'Nastaliq', serif; font-size: 40px; line-height: 2;
+    background: linear-gradient(180deg, #F4E4B8 0%, #E7CC86 35%, #C9A653 68%, #A8843A 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin-left: 48px;
+  }
+  .title-icon { flex: 0 0 48px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+  .title-icon svg { width: 40px; height: 40px; }
+
+  /* ===== filter chips ===== */
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; padding: 20px 28px 0; }
+  .chip {
+    font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.9;
+    color: #E7CC86; background: rgba(23,23,23,0.72);
+    border: 1.5px solid #C9A653; border-radius: 999px;
+    padding: 0 18px; cursor: pointer;
+  }
+  .chip.active { background: linear-gradient(180deg, #C9A653, #A8843A); color: #171717; }
+  .storage-note {
+    font-family: 'Nastaliq', serif; font-size: 19px; line-height: 1.9;
+    color: rgba(248,245,236,0.6); padding: 8px 28px 0; text-align: center;
+  }
+
+  /* ===== list (scrolls) ===== */
+  .list { flex: 1; overflow-y: auto; padding: 18px 28px 16px; scrollbar-width: thin; scrollbar-color: #C9A653 transparent; }
+  .list::-webkit-scrollbar { width: 5px; }
+  .list::-webkit-scrollbar-thumb { background: #C9A653; border-radius: 3px; }
+  .list::-webkit-scrollbar-track { background: transparent; }
+
+  .group-title {
+    font-family: 'Nastaliq', serif; font-size: 26px; line-height: 2;
+    color: #F4E4B8; margin: 8px 0 10px;
+    border-bottom: 1px solid rgba(201,166,83,0.5); padding-bottom: 2px;
+  }
+
+  /* ===== download entry (audio page design language) ===== */
+  .dl-entry {
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    padding: 12px 18px 14px; margin-bottom: 16px;
+  }
+  .dl-entry.failed { border-color: #b0604a; }
+  .dl-row { display: flex; align-items: center; gap: 10px; }
+  .dl-name { flex: 1; min-width: 0; font-family: 'Nastaliq', serif; font-size: 22px; line-height: 1.8; color: #F8F5EC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dl-pct { font-family: Georgia, serif; font-size: 15px; color: #E7CC86; min-width: 48px; text-align: left; direction: ltr; }
+  .dl-status { font-family: Georgia, serif; font-size: 14px; color: rgba(248,245,236,0.65); white-space: nowrap; }
+  .dl-bar { height: 5px; border-radius: 3px; background: rgba(201,166,83,0.25); margin-top: 8px; overflow: hidden; }
+  .dl-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #C9A653, #E7CC86); border-radius: 3px; transition: width 0.2s linear; }
+  .dl-entry.failed .dl-fill { background: #b0604a; }
+  .dl-meta { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 8px; }
+  .dl-meta span { font-family: Georgia, serif; font-size: 14px; letter-spacing: 0.5px; color: #E7CC86; opacity: 0.9; }
+  .dl-meta .type-chip {
+    font-family: 'Nastaliq', serif; font-size: 17px; line-height: 1.8;
+    border: 1px solid rgba(201,166,83,0.6); border-radius: 999px; padding: 0 12px;
+  }
+  .dl-actions { display: flex; gap: 10px; margin-top: 12px; }
+  .dl-btn {
+    flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: transparent; color: #E7CC86;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1;
+  }
+  .dl-btn.wide { flex: none; width: auto; min-width: 38px; padding: 2px 16px; border-radius: 999px; font-family: 'Nastaliq', serif; font-size: 19px; line-height: 2; white-space: nowrap; }
+  .dl-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* ===== empty state ===== */
+  .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 70px 20px 0; }
+  .empty-icon {
+    width: 110px; height: 110px; border: 1.5px solid #C9A653; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(201,166,83,0.08);
+  }
+  .empty-icon svg { width: 58px; height: 58px; }
+  .empty-title { font-family: 'Nastaliq', serif; font-size: 30px; line-height: 2.1; color: #F4E4B8; margin-top: 30px; }
+  .empty-sub { font-family: 'Nastaliq', serif; font-size: 22px; line-height: 2; color: rgba(248,245,236,0.6); margin-top: 8px; }
+
+  /* ===== clear finished row ===== */
+  .list-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 10px; }
+  .list-count { font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.9; color: rgba(248,245,236,0.7); }
+  .clear-btn {
+    background: transparent; border: 1.5px solid #C9A653; border-radius: 999px;
+    color: #E7CC86; font-family: 'Nastaliq', serif; font-size: 19px; line-height: 2;
+    padding: 2px 18px; cursor: pointer; white-space: nowrap;
+  }
+  .clear-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* ===== delete note toast ===== */
+  .toast {
+    display: none;
+    margin: 0 28px 10px; padding: 10px 16px;
+    border: 1.5px solid #C9A653; border-radius: 12px;
+    background: rgba(23,23,23,0.85);
+    font-family: 'Nastaliq', serif; font-size: 20px; line-height: 1.9;
+    color: #F4E4B8; text-align: center;
+  }
+  .toast.show { display: block; }
+
+  /* ===== player dock ===== */
+  .player {
+    display: none;
+    border-top: 1.5px solid #C9A653;
+    background: rgba(16,13,6,0.96);
+    padding: 12px 20px 14px;
+  }
+  .player.show { display: block; }
+  .player-title {
+    font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.8;
+    color: #F4E4B8; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .player-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  .player-btn {
+    flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: transparent; color: #E7CC86;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-family: Georgia, serif; font-size: 15px;
+  }
+  .player-btn.main { flex-basis: 58px; width: 58px; height: 58px; background: rgba(201,166,83,0.18); }
+  .player-btn svg { width: 24px; height: 24px; }
+  .player-note { font-family: 'Nastaliq', serif; font-size: 18px; line-height: 1.9; color: rgba(248,245,236,0.6); text-align: center; margin-top: 6px; }
+  .player video { width: 100%; max-height: 300px; border-radius: 12px; border: 1.5px solid #C9A653; margin-top: 8px; background: #000; }
+
+  /* ===== footer line ===== */
+  .footer { text-align: center; padding: 6px 0 10px; }
+  .footer .rule { width: 64px; height: 1px; background: #C9A653; margin: 0 auto 10px; opacity: 0.8; }
+  .footer .name { font-family: Georgia, serif; font-size: 18px; letter-spacing: 5px; color: #E7CC86; text-transform: uppercase; }
+
+  @media (max-width: 480px) {
+    .topbar { padding: 24px 16px 0; }
+    .back { flex-basis: 42px; width: 42px; height: 42px; font-size: 22px; }
+    .page-title { font-size: 30px; margin-left: 42px; }
+    .title-icon { flex-basis: 42px; width: 42px; height: 42px; }
+    .title-icon svg { width: 32px; height: 32px; }
+    .filters { padding: 16px 16px 0; gap: 8px; }
+    .chip { font-size: 19px; padding: 0 14px; }
+    .storage-note { font-size: 17px; padding: 6px 16px 0; }
+    .list { padding: 14px 16px 12px; }
+    .group-title { font-size: 22px; }
+    .dl-name { font-size: 20px; }
+    .dl-entry { padding: 10px 14px 12px; }
+    .empty-title { font-size: 24px; }
+    .empty-sub { font-size: 19px; }
+    .empty-icon { width: 88px; height: 88px; }
+    .empty-icon svg { width: 46px; height: 46px; }
+    .toast { margin: 0 16px 8px; font-size: 18px; }
+    .player { padding: 10px 14px 12px; }
+    .player-title { font-size: 20px; }
+    .footer .name { font-size: 15px; letter-spacing: 4px; }
+  }
+</style>
+</head>
+<body>
+  <div class="vignette"></div>
+  <div class="page">
+
+    <div class="topbar">
+      <a class="back" href="home.html">&#8594;</a>
+      <div class="page-title">ڈاؤن لوڈز</div>
+      <div class="title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12,3 L12,15"/><path d="M6,11 L12,17 L18,11"/><path d="M4,21 L20,21"/></svg></div>
+    </div>
+
+    <div class="filters" id="filters"></div>
+    <div class="storage-note">فائلیں براؤزر کے ذریعے آلہ پر محفوظ ہوتی ہیں — یہ لائبریری صرف ریکارڈ رکھتی ہے، فائل کے بائٹس نہیں۔</div>
+
+    <main class="list" id="list">
+      <div class="list-head" id="listHead">
+        <div class="list-count" id="listCount"></div>
+        <button class="clear-btn" id="clearFinished">مکمل شدہ صاف کریں</button>
+      </div>
+      <div id="entries"></div>
+      <div class="empty-state" id="emptyState" style="display:none">
+        <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12,3 L12,15"/><path d="M6,11 L12,17 L18,11"/><path d="M4,21 L20,21"/></svg></div>
+        <div class="empty-title">ابھی کوئی ڈاؤن لوڈ موجود نہیں</div>
+        <div class="empty-sub">آڈیو، ویڈیو یا کتاب ڈاؤن لوڈ کرنے پر وہ یہاں نظر آئے گی۔</div>
+      </div>
+    </main>
+
+    <div class="toast" id="toast">ریکارڈ حذف کر دیا گیا — آلہ کی فائل Downloads فولڈر سے خود حذف کریں</div>
+
+    <div class="player" id="player">
+      <div class="player-title" id="playerTitle"></div>
+      <video id="videoEl" controls playsinline style="display:none"></video>
+      <div class="player-row" id="audioRow">
+        <button class="player-btn main" id="btnPlayPause" title="چلائیں / روکیں">
+          <svg id="iconPlay" viewBox="0 0 24 24" fill="#E7CC86"><path d="M8,5 L19,12 L8,19 Z"/></svg>
+          <svg id="iconPause" viewBox="0 0 24 24" fill="#E7CC86" style="display:none"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <button class="player-btn" id="btnClosePlayer" title="بند کریں">✕</button>
+      </div>
+      <div class="player-note">انٹرنیٹ ہو تو فائل اصل لنک سے چلائی جا رہی ہے — آف لائن چلانے کے لیے آلہ میں محفوظ فائل کھولیں۔</div>
+    </div>
+
+    <div class="footer">
+      <div class="rule"></div>
+      <div class="name">Meem Online Academy</div>
+    </div>
+
+  </div>
+
+  <audio id="audioEl" preload="metadata"></audio>
+
+<script src="assets/js/downloads-store.js"></script>
+<script>
+/* ============================================================
+   ڈاؤن لوڈز — متحدہ لائبریری
+   window.MaktabaDownloads.list() سے تمام ریکارڈ پڑھتی ہے
+   (localStorage key: maktaba_downloads_v1)۔
+   فائل کے بائٹس یہاں محفوظ نہیں ہوتے — براؤزر ڈاؤن لوڈ سے
+   فائل آلہ کے Downloads فولڈر میں جاتی ہے، یہ صفحہ صرف ریکارڈ
+   دکھاتا ہے اور اصل لنک سے دوبارہ چلاتا / ڈاؤن لوڈ کرتا ہے۔
+   ============================================================ */
+var TYPE_LABELS = { audio: 'آڈیو', video: 'ویڈیو', book: 'کتاب', article: 'مضمون', biography: 'سوانح' };
+var TYPE_ORDER = ['audio', 'video', 'book', 'article', 'biography'];
+var URDU_MONTHS = ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'];
+
+var filtersEl = document.getElementById('filters');
+var entriesEl = document.getElementById('entries');
+var emptyState = document.getElementById('emptyState');
+var listHead = document.getElementById('listHead');
+var listCount = document.getElementById('listCount');
+var clearBtn = document.getElementById('clearFinished');
+var toast = document.getElementById('toast');
+var player = document.getElementById('player');
+var playerTitle = document.getElementById('playerTitle');
+var audioEl = document.getElementById('audioEl');
+var videoEl = document.getElementById('videoEl');
+var audioRow = document.getElementById('audioRow');
+var btnPlayPause = document.getElementById('btnPlayPause');
+var btnClosePlayer = document.getElementById('btnClosePlayer');
+var iconPlay = document.getElementById('iconPlay');
+var iconPause = document.getElementById('iconPause');
+
+var activeFilter = 'all';
+var toastTimer = null;
+
+function esc(t) {
+  return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function typeLabel(type) { return TYPE_LABELS[type] || type || ''; }
+function statusText(e) {
+  if (e.status === 'downloading') return 'جاری ہے…';
+  if (e.status === 'failed') return 'ناکام';
+  return 'مکمل';
+}
+function fmtDate(iso) {
+  if (!iso) return '';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.getDate() + ' ' + URDU_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+}
+function entryKey(e) { return e.type + ':' + e.id; }
+function storeList() {
+  if (!window.MaktabaDownloads) return [];
+  try { return window.MaktabaDownloads.list() || []; } catch (err) { return []; }
+}
+function extFor(e) {
+  var m = String(e.src || '').match(/\.([a-z0-9]{2,5})(?:[?#]|$)/i);
+  if (m) return m[1].toLowerCase();
+  return e.type === 'video' ? 'mp4' : (e.type === 'book' || e.type === 'article' || e.type === 'biography') ? 'pdf' : 'mp3';
+}
+
+function showToast() {
+  toast.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 5000);
+}
+
+/* ---------- filters ---------- */
+function renderFilters(all) {
+  var types = [];
+  TYPE_ORDER.forEach(function (t) {
+    if (all.some(function (e) { return e.type === t; })) types.push(t);
+  });
+  all.forEach(function (e) {
+    if (TYPE_ORDER.indexOf(e.type) === -1 && types.indexOf(e.type) === -1) types.push(e.type);
+  });
+  var html = '<button class="chip' + (activeFilter === 'all' ? ' active' : '') + '" data-filter="all">سب</button>';
+  types.forEach(function (t) {
+    html += '<button class="chip' + (activeFilter === t ? ' active' : '') + '" data-filter="' + esc(t) + '">' + esc(typeLabel(t)) + '</button>';
+  });
+  filtersEl.innerHTML = html;
+  filtersEl.querySelectorAll('.chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      activeFilter = chip.dataset.filter;
+      renderAll();
+    });
+  });
+}
+
+/* ---------- entries ---------- */
+function entryHtml(e) {
+  var pct = (typeof e.progress === 'number') ? Math.max(0, Math.min(100, Math.round(e.progress))) : 0;
+  var isDl = e.status === 'downloading';
+  var isFailed = e.status === 'failed';
+  var isDone = e.status === 'done';
+  var canPlay = isDone && (e.type === 'audio' || e.type === 'video' || e.type === 'book');
+  var playLabel = e.type === 'book' ? 'کتاب کھولیں' : 'چلائیں';
+  var h = '<div class="dl-entry' + (isFailed ? ' failed' : '') + '" data-key="' + esc(entryKey(e)) + '">' +
+    '<div class="dl-row">' +
+      '<div class="dl-name">' + esc(e.title || '(بغیر عنوان)') + '</div>' +
+      '<span class="dl-pct">' + (isDl ? (pct + '٪') : (isDone ? '100٪' : '')) + '</span>' +
+      '<span class="dl-status">' + esc(statusText(e)) + '</span>' +
+    '</div>' +
+    '<div class="dl-bar"><div class="dl-fill" style="width:' + (isDone ? 100 : pct) + '%"></div></div>' +
+    '<div class="dl-meta">' +
+      '<span class="type-chip">' + esc(typeLabel(e.type)) + '</span>' +
+      (e.downloadedAt ? '<span>' + esc(fmtDate(e.downloadedAt)) + '</span>' : '') +
+    '</div>' +
+    '<div class="dl-actions">';
+  if (canPlay) h += '<button class="dl-btn wide" data-act="play">' + playLabel + '</button>';
+  if (isFailed) h += '<button class="dl-btn wide" data-act="retry">دوبارہ کوشش کریں</button>';
+  h += '<button class="dl-btn" data-act="delete" title="حذف کریں">✕</button>';
+  h += '</div></div>';
+  return h;
+}
+
+function renderAll() {
+  var all = storeList();
+  renderFilters(all);
+  var shown = activeFilter === 'all' ? all : all.filter(function (e) { return e.type === activeFilter; });
+  if (shown.length === 0) {
+    listHead.style.display = 'none';
+    entriesEl.innerHTML = '';
+    emptyState.style.display = 'flex';
+    return;
+  }
+  emptyState.style.display = 'none';
+  listHead.style.display = 'flex';
+  listCount.textContent = shown.length + ' ڈاؤن لوڈ';
+  clearBtn.disabled = !all.some(function (e) { return e.status !== 'downloading'; });
+  var groups = [];
+  var byType = {};
+  shown.forEach(function (e) {
+    if (!byType[e.type]) { byType[e.type] = []; groups.push(e.type); }
+    byType[e.type].push(e);
+  });
+  groups.sort(function (a, b) {
+    var ia = TYPE_ORDER.indexOf(a), ib = TYPE_ORDER.indexOf(b);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+  var html = '';
+  groups.forEach(function (t) {
+    if (activeFilter === 'all') html += '<div class="group-title">' + esc(typeLabel(t)) + '</div>';
+    byType[t].forEach(function (e) { html += entryHtml(e); });
+  });
+  entriesEl.innerHTML = html;
+  entriesEl.querySelectorAll('.dl-entry').forEach(function (el) {
+    var key = el.dataset.key;
+    var entry = storeList().find(function (e) { return entryKey(e) === key; });
+    if (!entry) return;
+    el.querySelectorAll('[data-act]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var act = btn.dataset.act;
+        if (act === 'delete') deleteEntry(entry);
+        else if (act === 'retry') retryEntry(entry, btn);
+        else if (act === 'play') playEntry(entry);
+      });
+    });
+  });
+}
+
+/* ---------- in-place progress updates (500 ms poll) ---------- */
+var lastSignature = '';
+function signature(all) {
+  return all.map(function (e) { return entryKey(e) + '=' + e.status + ':' + (e.progress || 0); }).join('|');
+}
+function tick() {
+  var all = storeList();
+  var sig = signature(all);
+  var anyDownloading = all.some(function (e) { return e.status === 'downloading'; });
+  if (sig === lastSignature) return;
+  var sigParts = sig.split('|');
+  var lastParts = lastSignature ? lastSignature.split('|') : [];
+  var structureChanged = sigParts.length !== lastParts.length ||
+    sigParts.some(function (p, i) { return p.split('=')[0] !== (lastParts[i] || '').split('=')[0] || p.split('=')[1].split(':')[0] !== (lastParts[i] || '').split('=')[1]; });
+  lastSignature = sig;
+  if (structureChanged) { renderAll(); return; }
+  /* only progress changed: update bars in place */
+  all.forEach(function (e) {
+    var el = entriesEl.querySelector('[data-key="' + CSS.escape(entryKey(e)) + '"]');
+    if (!el) return;
+    var pct = (typeof e.progress === 'number') ? Math.max(0, Math.min(100, Math.round(e.progress))) : 0;
+    var fill = el.querySelector('.dl-fill');
+    var pctEl = el.querySelector('.dl-pct');
+    if (fill) fill.style.width = pct + '%';
+    if (pctEl && e.status === 'downloading') pctEl.textContent = pct + '٪';
+  });
+  if (!anyDownloading && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+var pollTimer = setInterval(tick, 500);
+
+/* ---------- actions ---------- */
+function deleteEntry(e) {
+  stopMediaIf(e);
+  if (window.MaktabaDownloads) window.MaktabaDownloads.remove(e.type, e.id);
+  lastSignature = '';
+  renderAll();
+  showToast();
+}
+
+clearBtn.addEventListener('click', function () {
+  if (window.MaktabaDownloads) window.MaktabaDownloads.clear(true);
+  lastSignature = '';
+  renderAll();
+});
+
+async function retryEntry(e, btn) {
+  if (!e.src) {
+    if (window.MaktabaDownloads) window.MaktabaDownloads.update(e.type, e.id, { status: 'failed', progress: 0 });
+    lastSignature = '';
+    renderAll();
+    return;
+  }
+  if (window.MaktabaDownloads) window.MaktabaDownloads.update(e.type, e.id, { status: 'downloading', progress: 0 });
+  lastSignature = '';
+  renderAll();
+  if (!pollTimer) pollTimer = setInterval(tick, 500);
+  try {
+    var res = await fetch(e.src);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    var total = parseInt(res.headers.get('content-length') || '0', 10);
+    var reader = res.body.getReader();
+    var chunks = [];
+    var received = 0;
+    while (true) {
+      var step = await reader.read();
+      if (step.done) break;
+      chunks.push(step.value);
+      received += step.value.length;
+      if (window.MaktabaDownloads) window.MaktabaDownloads.update(e.type, e.id, { progress: total ? Math.round(received / total * 100) : 0 });
+      tick();
+    }
+    var blob = new Blob(chunks);
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = (e.title || 'download') + '.' + extFor(e);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (window.MaktabaDownloads) window.MaktabaDownloads.update(e.type, e.id, { status: 'done', progress: 100, downloadedAt: new Date().toISOString() });
+  } catch (err) {
+    if (window.MaktabaDownloads) window.MaktabaDownloads.update(e.type, e.id, { status: 'failed', progress: 0 });
+  }
+  lastSignature = '';
+  renderAll();
+}
+
+/* ---------- playback (re-stream from stored src) ---------- */
+function stopMediaIf(e) {
+  if (player.dataset.key === entryKey(e)) closePlayer();
+}
+function closePlayer() {
+  audioEl.pause();
+  audioEl.removeAttribute('src');
+  videoEl.pause();
+  videoEl.removeAttribute('src');
+  videoEl.style.display = 'none';
+  audioRow.style.display = 'flex';
+  player.classList.remove('show');
+  player.dataset.key = '';
+  setPlayIcon(false);
+}
+function setPlayIcon(playing) {
+  iconPlay.style.display = playing ? 'none' : '';
+  iconPause.style.display = playing ? '' : 'none';
+}
+function playEntry(e) {
+  if (e.type === 'book') {
+    location.href = 'pages/book-reader.html?pdf=' + encodeURIComponent(e.src);
+    return;
+  }
+  if (!e.src) return;
+  player.dataset.key = entryKey(e);
+  playerTitle.textContent = e.title || '';
+  player.classList.add('show');
+  if (e.type === 'video') {
+    audioEl.pause();
+    audioRow.style.display = 'none';
+    videoEl.style.display = 'block';
+    videoEl.src = e.src;
+    videoEl.play();
+  } else {
+    videoEl.pause();
+    videoEl.style.display = 'none';
+    audioRow.style.display = 'flex';
+    audioEl.src = e.src;
+    audioEl.play();
+  }
+}
+btnPlayPause.addEventListener('click', function () {
+  if (audioEl.paused) audioEl.play(); else audioEl.pause();
+});
+btnClosePlayer.addEventListener('click', closePlayer);
+audioEl.addEventListener('play', function () { setPlayIcon(true); });
+audioEl.addEventListener('pause', function () { setPlayIcon(false); });
+audioEl.addEventListener('error', function () {
+  setPlayIcon(false);
+  playerTitle.textContent = 'یہ فائل نہیں چل سکی — فائل چیک کریں';
+});
+
+renderAll();
+lastSignature = signature(storeList());
+</script>
+</body>
+</html>

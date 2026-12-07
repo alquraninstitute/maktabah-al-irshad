@@ -1,0 +1,11 @@
+backend/.venv
+backend/.env
+backend/__pycache__
+backend/app/__pycache__
+backend/backups
+backend/uploads
+**/__pycache__
+**/*.pyc
+.git
+regression
+node_modules

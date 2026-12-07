@@ -1,0 +1,16 @@
+[Unit]
+Description=Maktabah Al-Irshad API (FastAPI + Uvicorn)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=maktabah
+WorkingDirectory=/home/maktabah/maktabah-al-irshad/backend
+ExecStart=/home/maktabah/maktabah-al-irshad/backend/.venv/bin/python start_api.py
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

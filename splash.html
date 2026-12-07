@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maktabah Al-Irshad — Splash Screen</title>
+<style>
+  @font-face {
+    font-family: 'Nastaliq';
+    src: url('NotoNastaliqUrdu.ttf') format('truetype');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; max-width: 720px; margin: 0 auto; min-height: 100vh; overflow-x: hidden; }
+  body {
+    background: #171717 url('smoke-bg.png') center / cover no-repeat;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #F8F5EC;
+    position: relative;
+  }
+  /* soft vignette */
+  .vignette {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 90% 60% at 50% 42%, rgba(201,166,83,0.10) 0%, rgba(23,23,23,0) 55%),
+                radial-gradient(ellipse 120% 100% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.45) 100%);
+  }
+  /* top skyline line art */
+  .skyline { position: absolute; top: 0; left: 0; width: 100%; height: 130px; }
+  /* hanging lantern, top right */
+  .lantern { position: absolute; top: 0; right: 0; width: 100%; height: 150px; }
+  /* side mandala patterns (like the reference) */
+  .mandalas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* content column */
+  .content {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center;
+    padding-top: 150px;
+  }
+  /* central emblem: crescent + mosque */
+  .emblem { width: 360px; height: 300px; }
+  /* title */
+  .title {
+    font-family: 'Nastaliq', serif;
+    font-size: 84px;
+    line-height: 2.1;
+    margin-top: 6px;
+    background: linear-gradient(180deg, #F4E4B8 0%, #E7CC86 35%, #C9A653 68%, #A8843A 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 2px 14px rgba(201,166,83,0.35));
+    text-align: center;
+    white-space: nowrap;
+  }
+  .subtitle {
+    font-family: Georgia, serif;
+    font-size: 15px;
+    letter-spacing: 5px;
+    color: #C9A653;
+    opacity: 0.85;
+    margin-top: 12px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .title-en {
+    font-family: Georgia, serif;
+    font-size: 30px;
+    letter-spacing: 3px;
+    color: #E7CC86;
+    margin-top: 4px;
+    text-align: center;
+  }
+  .divider {
+    display: flex; align-items: center; gap: 14px;
+    margin-top: 34px;
+  }
+  .divider .line { width: 74px; height: 1px; background: linear-gradient(90deg, transparent, #C9A653); }
+  .divider .line.right { background: linear-gradient(90deg, #C9A653, transparent); }
+  .divider .diamond { width: 9px; height: 9px; background: #C9A653; transform: rotate(45deg); }
+  /* continue button */
+  .continue {
+    margin-top: 36px;
+    display: inline-flex; align-items: center; gap: 14px;
+    direction: ltr;
+    padding: 15px 38px;
+    border: 1.5px solid #C9A653;
+    border-radius: 999px;
+    background: rgba(201,166,83,0.08);
+    color: #E7CC86;
+    font-family: Georgia, serif;
+    font-size: 21px;
+    letter-spacing: 3px;
+    text-decoration: none;
+  }
+  .continue .arrow { font-size: 24px; line-height: 1; }
+  .spacer { flex: 1; }
+  /* bottom supervision */
+  .supervision { text-align: center; padding-bottom: 52px; }
+  .supervision .rule { width: 64px; height: 1px; background: #C9A653; margin: 0 auto 16px; opacity: 0.8; }
+  .supervision .label {
+    font-size: 13px; letter-spacing: 4px; color: #F8F5EC; opacity: 0.62;
+    text-transform: uppercase; font-family: Georgia, serif;
+  }
+  .supervision .name {
+    font-family: Georgia, serif; font-size: 27px; color: #E7CC86; margin-top: 8px; letter-spacing: 0.5px;
+  }
+  @media (max-width: 480px) {
+    .content { padding-top: 104px; }
+    .emblem { width: 250px; height: 208px; }
+    .title { font-size: 56px; }
+    .title-en { font-size: 22px; letter-spacing: 2px; }
+    .subtitle { font-size: 13px; letter-spacing: 4px; margin-top: 10px; }
+    .divider { margin-top: 22px; }
+    .continue { margin-top: 24px; padding: 12px 30px; font-size: 18px; }
+    .supervision { padding-bottom: 36px; }
+    .supervision .name { font-size: 22px; }
+    .skyline { height: 90px; }
+    .lantern { height: 110px; }
+  }
+</style>
+</head>
+<body>
+  <!-- side mandala patterns, like the reference -->
+  <svg class="mandalas" viewBox="0 0 720 1280" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <g id="mandala">
+        <g fill="none" stroke="#C9A653" stroke-width="1.4">
+          <rect x="-72" y="-72" width="144" height="144"/>
+          <rect x="-72" y="-72" width="144" height="144" transform="rotate(45)"/>
+          <g>
+            <ellipse cx="0" cy="-54" rx="13" ry="30"/>
+            <ellipse cx="0" cy="-54" rx="13" ry="30" transform="rotate(45)"/>
+            <ellipse cx="0" cy="-54" rx="13" ry="30" transform="rotate(90)"/>
+            <ellipse cx="0" cy="-54" rx="13" ry="30" transform="rotate(135)"/>
+            <ellipse cx="0" cy="-54" rx="13" ry="30" transform="rotate(180)"/>
+            <ellipse cx="0" cy="-54" rx="13" ry="30" transform="rotate(225)"/>
+            <ellipse cx="0" cy="-54" rx="13" ry="30" transform="rotate(270)"/>
+            <ellipse cx="0" cy="-54" rx="13" ry="30" transform="rotate(315)"/>
+          </g>
+          <circle r="36"/>
+          <rect x="-25" y="-25" width="50" height="50"/>
+          <rect x="-25" y="-25" width="50" height="50" transform="rotate(45)"/>
+          <circle r="11"/>
+          <circle cx="0" cy="-72" r="3" fill="#C9A653" stroke="none"/>
+          <circle cx="0" cy="72" r="3" fill="#C9A653" stroke="none"/>
+          <circle cx="-72" cy="0" r="3" fill="#C9A653" stroke="none"/>
+          <circle cx="72" cy="0" r="3" fill="#C9A653" stroke="none"/>
+        </g>
+      </g>
+    </defs>
+    <use href="#mandala" transform="translate(-42, 380) scale(1.7)" opacity="0.5"/>
+    <use href="#mandala" transform="translate(-18, 990) scale(0.95)" opacity="0.38"/>
+    <use href="#mandala" transform="translate(762, 870) scale(1.7)" opacity="0.5"/>
+    <use href="#mandala" transform="translate(738, 260) scale(0.95)" opacity="0.38"/>
+  </svg>
+  <div class="vignette"></div>
+
+  <!-- top skyline line art -->
+  <svg class="skyline" viewBox="0 0 720 130" preserveAspectRatio="xMidYMax slice">
+    <g fill="none" stroke="#C9A653" stroke-width="1.5" opacity="0.45">
+      <path d="M0,128 H720"/>
+      <path d="M40,128 C40,102 58,90 80,90 C102,90 120,102 120,128"/>
+      <path d="M80,90 V78"/><circle cx="80" cy="75" r="2.5" fill="#C9A653" stroke="none"/>
+      <path d="M160,128 V62"/><path d="M154,76 H166"/><path d="M156,62 C156,52 164,52 164,62"/><path d="M160,52 V46"/><circle cx="160" cy="43" r="2" fill="#C9A653" stroke="none"/>
+      <path d="M210,128 C210,106 226,96 244,96 C262,96 278,106 278,128"/>
+      <path d="M244,96 V86"/><circle cx="244" cy="83" r="2.5" fill="#C9A653" stroke="none"/>
+      <path d="M320,128 V56"/><path d="M314,72 H326"/><path d="M316,56 C316,46 324,46 324,56"/><path d="M320,46 V40"/><circle cx="320" cy="37" r="2" fill="#C9A653" stroke="none"/>
+      <path d="M380,128 C380,92 402,72 430,66 C436,64 440,58 442,50 C444,58 448,64 454,66 C482,72 504,92 504,128"/>
+      <path d="M442,50 V38"/><circle cx="442" cy="35" r="2.5" fill="#C9A653" stroke="none"/>
+      <path d="M560,128 V62"/><path d="M554,76 H566"/><path d="M556,62 C556,52 564,52 564,62"/><path d="M560,52 V46"/><circle cx="560" cy="43" r="2" fill="#C9A653" stroke="none"/>
+    </g>
+  </svg>
+
+  <!-- hanging lantern, top right -->
+  <svg class="lantern" viewBox="0 0 720 150" preserveAspectRatio="xMaxYMin slice">
+    <defs>
+      <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#E7CC86" stop-opacity="0.55"/>
+        <stop offset="45%" stop-color="#E7CC86" stop-opacity="0.18"/>
+        <stop offset="100%" stop-color="#E7CC86" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <circle cx="648" cy="104" r="52" fill="url(#glow)"/>
+    <g stroke="#C9A653" stroke-width="1.5" fill="none">
+      <path d="M648,0 V66"/>
+      <circle cx="648" cy="70" r="3" fill="#C9A653" stroke="none"/>
+      <path d="M638,80 C638,70 658,70 658,80 L658,84 H638 Z" fill="rgba(201,166,83,0.25)"/>
+      <path d="M640,86 L656,86 L660,108 L648,116 L636,108 Z" fill="rgba(231,204,134,0.18)"/>
+      <path d="M648,86 V114 M643,87 L641,107 M653,87 L655,107"/>
+      <path d="M648,116 V124"/><circle cx="648" cy="128" r="2.5" fill="#C9A653" stroke="none"/>
+    </g>
+    <circle cx="648" cy="100" r="7" fill="#F4E4B8"/>
+  </svg>
+
+  <!-- content -->
+  <div class="content">
+    <!-- central emblem: crescent cradling mosque -->
+    <svg class="emblem" viewBox="0 0 360 300">
+      <defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#E7CC86"/>
+          <stop offset="55%" stop-color="#C9A653"/>
+          <stop offset="100%" stop-color="#A8843A"/>
+        </linearGradient>
+        <mask id="crescentCut">
+          <rect width="360" height="300" fill="white"/>
+          <circle cx="214" cy="86" r="88" fill="black"/>
+        </mask>
+      </defs>
+      <!-- crescent -->
+      <circle cx="180" cy="112" r="106" fill="url(#gold)" mask="url(#crescentCut)"/>
+      <!-- mosque silhouette -->
+      <g fill="url(#gold)">
+        <!-- minarets -->
+        <g>
+          <rect x="58" y="172" width="12" height="113"/>
+          <rect x="54" y="202" width="20" height="6" rx="2"/>
+          <path d="M58,172 C58,160 62,154 64,146 C66,154 70,160 70,172 Z"/>
+          <circle cx="64" cy="143" r="3"/>
+        </g>
+        <g>
+          <rect x="290" y="172" width="12" height="113"/>
+          <rect x="286" y="202" width="20" height="6" rx="2"/>
+          <path d="M290,172 C290,160 294,154 296,146 C298,154 302,160 302,172 Z"/>
+          <circle cx="296" cy="143" r="3"/>
+        </g>
+        <!-- side domes -->
+        <path d="M95,285 C95,250 108,232 120,224 C132,232 145,250 145,285 Z"/>
+        <circle cx="120" cy="219" r="3"/>
+        <path d="M215,285 C215,250 228,232 240,224 C252,232 265,250 265,285 Z"/>
+        <circle cx="240" cy="219" r="3"/>
+        <!-- central dome -->
+        <path d="M140,285 C140,225 155,190 172,172 C176,166 178,158 180,148 C182,158 184,166 188,172 C205,190 220,225 220,285 Z"/>
+        <circle cx="180" cy="142" r="4"/>
+        <!-- base -->
+        <rect x="40" y="285" width="280" height="5" rx="2"/>
+      </g>
+      <!-- arched doorway (negative space) -->
+      <path d="M168,290 L168,252 C168,240 174,232 180,232 C186,232 192,240 192,252 L192,290 Z" fill="#171717"/>
+    </svg>
+
+    <div class="title">مکتبۃ الارشاد</div>
+    <div class="title-en">Maktabah Al-Irshad</div>
+    <div class="subtitle">Meem Online Academy</div>
+
+    <div class="divider">
+      <div class="line"></div>
+      <div class="diamond"></div>
+      <div class="line right"></div>
+    </div>
+
+    <a class="continue" href="home.html"><span>Continue</span><span class="arrow">&#8594;</span></a>
+
+    <div class="spacer"></div>
+
+    <div class="supervision">
+      <div class="rule"></div>
+      <div class="label">Under Supervision of</div>
+      <div class="name">Mustafa Muavia</div>
+    </div>
+  </div>
+</body>
+</html>

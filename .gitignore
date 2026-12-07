@@ -1,0 +1,22 @@
+# Secrets — NEVER commit
+backend/.env
+# Local runtime
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Database dumps contain real data
+backend/backups/
+# Uploaded media is re-added by the owner via the admin panel
+backend/uploads/*
+!backend/uploads/.gitkeep
+.DS_Store
+# Android build outputs (rebuildable; APKs are delivered separately)
+*.apk
+*.aab
+android/app/build/
+android/repack-tmp/
+android/manual-build/work/
+# Test screenshots / recordings
+regression/
+final-shots/

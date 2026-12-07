@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مطالعہ — مکتبۃ الارشاد</title>
+<style>
+  @font-face {
+    font-family: 'Nastaliq';
+    src: url('../NotoNastaliqUrdu.ttf') format('truetype');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; max-width: 720px; margin: 0 auto; height: 1280px; overflow: hidden; }
+  body {
+    background: #171717 url('../smoke-bg.png') center / cover no-repeat;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #F8F5EC;
+    position: relative;
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 90% 55% at 50% 30%, rgba(201,166,83,0.08) 0%, rgba(23,23,23,0) 55%),
+                radial-gradient(ellipse 120% 100% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.4) 100%);
+  }
+  .page { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+
+  /* ===== top bar: back + title ===== */
+  .topbar {
+    display: flex; align-items: center;
+    padding: 34px 28px 0;
+  }
+  .back {
+    flex: 0 0 48px; width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid #C9A653; border-radius: 50%;
+    color: #E7CC86; font-size: 26px; text-decoration: none; line-height: 1;
+    background: rgba(23,23,23,0.6);
+  }
+  .page-title {
+    flex: 1; text-align: center;
+    font-family: 'Nastaliq', serif; font-size: 40px; line-height: 2;
+    background: linear-gradient(180deg, #F4E4B8 0%, #E7CC86 35%, #C9A653 68%, #A8843A 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin-left: 48px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .title-icon { flex: 0 0 48px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+  .title-icon svg { width: 40px; height: 40px; }
+
+  /* ===== toolbars ===== */
+  .toolbar {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 14px 28px 0; flex-wrap: wrap;
+  }
+  .tbtn {
+    min-width: 46px; height: 46px; padding: 0 12px; border-radius: 999px;
+    border: 1.5px solid #C9A653; background: rgba(23,23,23,0.72);
+    color: #E7CC86; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-family: 'Nastaliq', serif; font-size: 20px; line-height: 1.7;
+  }
+  .tbtn svg { width: 22px; height: 22px; }
+  .tbtn:disabled { opacity: 0.4; cursor: default; }
+  .tbtn.active { background: rgba(201,166,83,0.3); border-color: #E7CC86; }
+  .page-ind {
+    font-family: Georgia, serif; font-size: 17px; color: #F4E4B8;
+    direction: ltr; white-space: nowrap; padding: 0 4px;
+  }
+  .page-jump {
+    width: 64px; height: 40px; border: 1.5px solid #C9A653; border-radius: 10px;
+    background: rgba(23,23,23,0.72); color: #F8F5EC;
+    font-family: Georgia, serif; font-size: 17px; text-align: center; outline: none; direction: ltr;
+  }
+  .page-jump::-webkit-outer-spin-button, .page-jump::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  /* ===== search row ===== */
+  .search-row { display: flex; align-items: center; gap: 10px; padding: 12px 28px 0; }
+  .search-box {
+    flex: 1; display: flex; align-items: center; gap: 10px;
+    border: 1.5px solid #C9A653; border-radius: 999px;
+    background: rgba(23,23,23,0.72); padding: 4px 16px;
+  }
+  .search-box svg { flex: 0 0 22px; width: 22px; height: 22px; }
+  .search-box input {
+    flex: 1; background: transparent; border: none; outline: none;
+    font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.9;
+    color: #F8F5EC; padding: 0; min-width: 0;
+  }
+  .search-box input::placeholder { color: rgba(248,245,236,0.45); }
+  .search-count { font-family: Georgia, serif; font-size: 15px; color: #E7CC86; white-space: nowrap; direction: ltr; }
+  .match-btn {
+    flex: 0 0 42px; width: 42px; height: 42px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: transparent; color: #E7CC86;
+    cursor: pointer; font-size: 18px; line-height: 1;
+  }
+  .match-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* ===== bookmarks chips ===== */
+  .bm-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 28px 0; }
+  .bm-row.hidden { display: none; }
+  .bm-label { font-family: 'Nastaliq', serif; font-size: 19px; line-height: 1.9; color: #E7CC86; }
+  .bm-chip {
+    border: 1px solid rgba(201,166,83,0.7); border-radius: 999px; background: rgba(201,166,83,0.14);
+    color: #F4E4B8; font-family: Georgia, serif; font-size: 15px; padding: 2px 12px; cursor: pointer; direction: ltr;
+  }
+
+  /* ===== canvas area (scrolls) ===== */
+  .viewer {
+    flex: 1; overflow: auto; margin: 14px 14px 0; padding: 14px;
+    border: 1.5px solid rgba(201,166,83,0.6); border-radius: 18px;
+    background: rgba(10,9,5,0.55);
+    scrollbar-width: thin; scrollbar-color: #C9A653 transparent;
+  }
+  .viewer::-webkit-scrollbar { width: 5px; height: 5px; }
+  .viewer::-webkit-scrollbar-thumb { background: #C9A653; border-radius: 3px; }
+  .viewer::-webkit-scrollbar-track { background: transparent; }
+  .viewer-inner { display: flex; flex-direction: column; align-items: center; min-height: 100%; justify-content: flex-start; }
+  #pdfCanvas { direction: ltr; max-width: 100%; height: auto; background: #fff; box-shadow: 0 4px 24px rgba(0,0,0,0.55); border-radius: 2px; }
+  #pdfCanvas.hidden { display: none; }
+  .status-msg {
+    font-family: 'Nastaliq', serif; font-size: 24px; line-height: 2.1;
+    color: rgba(248,245,236,0.75); text-align: center; padding: 60px 16px 0;
+  }
+  .error-panel { text-align: center; padding: 60px 16px 0; }
+  .error-panel .err-title { font-family: 'Nastaliq', serif; font-size: 28px; line-height: 2; color: #F4E4B8; }
+  .error-panel .err-sub { font-family: 'Nastaliq', serif; font-size: 21px; line-height: 2; color: rgba(248,245,236,0.65); margin-top: 6px; }
+  .error-panel .err-actions { display: flex; gap: 12px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
+  .btn-gold {
+    display: inline-block; border: 1.5px solid #C9A653; border-radius: 999px; padding: 8px 24px;
+    font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.8;
+    color: #E7CC86; background: rgba(201,166,83,0.14); text-decoration: none; cursor: pointer;
+  }
+  .spinner {
+    width: 54px; height: 54px; margin: 70px auto 0;
+    border: 4px solid rgba(201,166,83,0.3); border-top-color: #C9A653; border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===== footer line ===== */
+  .footer { text-align: center; padding: 6px 0 10px; }
+  .footer .rule { width: 64px; height: 1px; background: #C9A653; margin: 0 auto 10px; opacity: 0.8; }
+  .footer .name { font-family: Georgia, serif; font-size: 18px; letter-spacing: 5px; color: #E7CC86; text-transform: uppercase; }
+
+  @media (max-width: 480px) {
+    .topbar { padding: 24px 16px 0; }
+    .back { flex-basis: 42px; width: 42px; height: 42px; font-size: 22px; }
+    .page-title { font-size: 30px; margin-left: 42px; }
+    .title-icon { flex-basis: 42px; width: 42px; height: 42px; }
+    .title-icon svg { width: 32px; height: 32px; }
+    .toolbar { padding: 10px 16px 0; gap: 8px; }
+    .tbtn { min-width: 42px; height: 42px; font-size: 18px; }
+    .page-ind { font-size: 15px; }
+    .page-jump { width: 56px; height: 36px; font-size: 15px; }
+    .search-row { padding: 10px 16px 0; }
+    .search-box input { font-size: 19px; }
+    .bm-row { padding: 8px 16px 0; }
+    .viewer { margin: 10px 10px 0; padding: 10px; }
+    .status-msg { font-size: 21px; }
+    .footer .name { font-size: 15px; letter-spacing: 4px; }
+  }
+</style>
+</head>
+<body>
+  <div class="vignette"></div>
+  <div class="page">
+
+    <div class="topbar">
+      <a class="back" id="backLink" href="kutub.html">&#8594;</a>
+      <div class="page-title" id="pageTitle">مطالعہ</div>
+      <div class="title-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M24,13 C20,9 14,9 8,11 L8,37 C14,35 20,35 24,39 C28,35 34,35 40,37 L40,11 C34,9 28,9 24,13 Z"/><path d="M24,13 L24,39"/></svg></div>
+    </div>
+
+    <div class="toolbar">
+      <button class="tbtn" id="btnPrev" title="پچھلا صفحہ">‹ پچھلا</button>
+      <span class="page-ind" id="pageInd">صفحہ — / —</span>
+      <input class="page-jump" id="pageJump" type="number" min="1" value="1" aria-label="صفحہ نمبر">
+      <button class="tbtn" id="btnNext" title="اگلا صفحہ">اگلا ›</button>
+      <button class="tbtn" id="btnFull" title="مکمل اسکرین">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round"><path d="M4,9 L4,4 L9,4"/><path d="M20,9 L20,4 L15,4"/><path d="M4,15 L4,20 L9,20"/><path d="M20,15 L20,20 L15,20"/></svg>
+      </button>
+    </div>
+
+    <div class="toolbar">
+      <button class="tbtn" id="btnZoomOut" title="چھوٹا کریں">−</button>
+      <span class="page-ind" id="zoomInd">100٪</span>
+      <button class="tbtn" id="btnZoomIn" title="بڑا کریں">+</button>
+      <button class="tbtn" id="btnBookmark" title="یہ صفحہ محفوظ کریں">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linejoin="round"><path d="M6,3 L18,3 L18,21 L12,16 L6,21 Z"/></svg>
+        محفوظ کریں
+      </button>
+      <button class="tbtn" id="btnDownload" title="آف لائن پڑھنے کے لیے ڈاؤن لوڈ کریں">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12,3 L12,15"/><path d="M6,11 L12,17 L18,11"/><path d="M4,21 L20,21"/></svg>
+        ڈاؤن لوڈ
+      </button>
+      <button class="tbtn" id="btnShare" title="شیئر کریں">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6,13.5 L15.4,17.5"/><path d="M15.4,6.5 L8.6,10.5"/></svg>
+        شیئر
+      </button>
+    </div>
+
+    <div class="search-row">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5,16.5 L21,21"/></svg>
+        <input id="searchInput" type="search" placeholder="پی ڈی ایف میں تلاش کریں…" aria-label="پی ڈی ایف میں تلاش">
+      </div>
+      <span class="search-count" id="searchCount"></span>
+      <button class="match-btn" id="btnMatchPrev" title="پچھلا نتیجہ" disabled>‹</button>
+      <button class="match-btn" id="btnMatchNext" title="اگلا نتیجہ" disabled>›</button>
+    </div>
+
+    <div class="bm-row hidden" id="bmRow">
+      <span class="bm-label">محفوظ شدہ صفحات:</span>
+      <span id="bmChips" style="display:flex;flex-wrap:wrap;gap:8px"></span>
+    </div>
+
+    <div class="viewer" id="viewerBox">
+      <div class="viewer-inner" id="viewerInner">
+        <div class="spinner" id="spinner"></div>
+        <div class="status-msg" id="statusMsg">پی ڈی ایف لوڈ ہو رہی ہے…</div>
+        <canvas id="pdfCanvas" class="hidden" dir="ltr"></canvas>
+        <div class="error-panel" id="errorPanel" style="display:none">
+          <div class="err-title" id="errTitle">پی ڈی ایف لوڈ نہ ہو سکی</div>
+          <div class="err-sub" id="errSub">فائل دستیاب نہیں یا لنک درست نہیں۔</div>
+          <div class="err-actions">
+            <button class="btn-gold" id="btnRetry">دوبارہ کوشش کریں</button>
+            <a class="btn-gold" id="btnOpenBrowser" href="#" target="_blank" rel="noopener">براؤزر میں کھولیں</a>
+            <a class="btn-gold" href="kutub.html">کتابوں کی فہرست</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="rule"></div>
+      <div class="name">Meem Online Academy</div>
+    </div>
+
+  </div>
+
+<script src="../assets/js/downloads-store.js"></script>
+<script type="module">
+/* ============================================================
+   کتابوں کا ڈیٹا — وہی شکل جو pages/kutub.html میں ہے
+   (ایڈمن پینل / بیک اینڈ بعد میں یہی شکل استعمال کرے گا):
+   { id: 1, title: "...", author: "...", intro: "...",
+     description: "...", cover: "covers/book-01.jpg",
+     published: "2020", status: "published",
+     volumes: [{ no: 1, title: "جلد اول",
+                  pdf: "books/book-01-v1.pdf",
+                  pages: 320, size: "12 MB" }] }
+   ریڈر کتاب کو ?book=<id>&vol=<n> سے تلاش کرتا ہے۔
+   براہِ راست PDF لنک کے لیے ?src=<url> (اور ?pdf=<url>) بھی قبول ہے —
+   ?src= ہو تو کتاب کی تلاش نہیں کی جاتی، وہی PDF سیدھی کھلتی ہے۔
+   فہرست خالی ہو اور کوئی ?pdf نہ ہو تو سچا "نہیں ملی" پیغام
+   ظاہر ہوتا ہے — کوئی جعلی مواد نہیں بنایا جاتا۔
+   ============================================================ */
+const BOOKS = [];
+
+const params = new URLSearchParams(location.search);
+const bookId = params.get('book');
+const volNo = parseInt(params.get('vol') || '1', 10) || 1;
+const directPdf = params.get('src') || params.get('pdf');
+
+const backLink = document.getElementById('backLink');
+const pageTitle = document.getElementById('pageTitle');
+const viewerBox = document.getElementById('viewerBox');
+const viewerInner = document.getElementById('viewerInner');
+const canvas = document.getElementById('pdfCanvas');
+const spinner = document.getElementById('spinner');
+const statusMsg = document.getElementById('statusMsg');
+const errorPanel = document.getElementById('errorPanel');
+const errTitle = document.getElementById('errTitle');
+const errSub = document.getElementById('errSub');
+const btnOpenBrowser = document.getElementById('btnOpenBrowser');
+const btnRetry = document.getElementById('btnRetry');
+const btnPrev = document.getElementById('btnPrev');
+const btnNext = document.getElementById('btnNext');
+const btnZoomIn = document.getElementById('btnZoomIn');
+const btnZoomOut = document.getElementById('btnZoomOut');
+const zoomInd = document.getElementById('zoomInd');
+const pageInd = document.getElementById('pageInd');
+const pageJump = document.getElementById('pageJump');
+const btnFull = document.getElementById('btnFull');
+const btnBookmark = document.getElementById('btnBookmark');
+const btnDownload = document.getElementById('btnDownload');
+const btnShare = document.getElementById('btnShare');
+const searchInput = document.getElementById('searchInput');
+const searchCount = document.getElementById('searchCount');
+const btnMatchPrev = document.getElementById('btnMatchPrev');
+const btnMatchNext = document.getElementById('btnMatchNext');
+const bmRow = document.getElementById('bmRow');
+const bmChips = document.getElementById('bmChips');
+
+/* ---------- کتاب / جلد تلاش کریں ---------- */
+let book = null, vol = null, pdfUrl = directPdf || null, bookLabel = 'کتاب';
+if (bookId != null && !directPdf) {
+  /* ?src= ہو تو براہِ راست PDF ہی کھلتی ہے، کتاب کی تلاش نہیں کی جاتی */
+  book = BOOKS.find(b => String(b.id) === String(bookId)) || null;
+  backLink.href = 'book-detail.html?book=' + encodeURIComponent(bookId);
+  if (book) {
+    vol = (book.volumes || []).find(v => v.no === volNo) || null;
+    bookLabel = book.title + (vol ? ' — ' + (vol.title || ('جلد ' + vol.no)) : '');
+    if (vol && vol.pdf) pdfUrl = vol.pdf;
+  }
+}
+if (directPdf && bookId == null) {
+  /* براہِ راست PDF (?src=) — عموماً سوانح کے منسلک دستاویزات سے */
+  backLink.href = 'sawanih-hayat.html';
+}
+pageTitle.textContent = book ? book.title : 'مطالعہ';
+if (pdfUrl) btnOpenBrowser.href = pdfUrl;
+
+const storeKey = 'maktaba_reader_' + (bookId != null ? String(bookId) : 'direct') + '_v' + volNo;
+const lastKey = storeKey + '_last';
+const bmKey = storeKey + '_bookmarks';
+
+let pdfDoc = null;
+let curPage = 1;
+let totalPages = 0;
+let zoom = 1;            /* 1 = صفحے کی چوڑائی کے برابر */
+let fitScale = 1;        /* کنٹینر کے حساب سے بنیادی پیمانہ */
+let renderTask = null;
+let searching = false;
+let matches = [];        /* [{page, count}] */
+let matchIdx = -1;
+let blobUrl = null;
+
+function showError(title, sub) {
+  spinner.style.display = 'none';
+  statusMsg.style.display = 'none';
+  canvas.classList.add('hidden');
+  errTitle.textContent = title;
+  errSub.textContent = sub;
+  /* PDF کا لنک ہی نہ ہو تو "براؤزر میں کھولیں" کا بٹن چھپائیں */
+  btnOpenBrowser.style.display = pdfUrl ? '' : 'none';
+  errorPanel.style.display = 'block';
+  setToolbarEnabled(false);
+}
+function showLoading(msg) {
+  errorPanel.style.display = 'none';
+  canvas.classList.add('hidden');
+  spinner.style.display = 'block';
+  statusMsg.style.display = 'block';
+  statusMsg.textContent = msg;
+}
+function setToolbarEnabled(on) {
+  [btnPrev, btnNext, btnZoomIn, btnZoomOut, btnFull, btnBookmark, btnDownload, btnShare, pageJump, searchInput].forEach(b => b.disabled = !on);
+  if (!on) { btnMatchPrev.disabled = true; btnMatchNext.disabled = true; }
+}
+
+/* ---------- آخری مقام + محفوظ شدہ صفحات (localStorage) ---------- */
+function loadLastPage() {
+  try {
+    const p = parseInt(localStorage.getItem(lastKey) || '1', 10);
+    return (p >= 1 && p <= totalPages) ? p : 1;
+  } catch (e) { return 1; }
+}
+function saveLastPage() {
+  try { localStorage.setItem(lastKey, String(curPage)); } catch (e) { /* ignored */ }
+}
+function loadBookmarks() {
+  try { return JSON.parse(localStorage.getItem(bmKey) || '[]'); } catch (e) { return []; }
+}
+function saveBookmarks(list) {
+  try { localStorage.setItem(bmKey, JSON.stringify(list)); } catch (e) { /* ignored */ }
+}
+function renderBookmarks() {
+  const list = loadBookmarks().slice().sort((a, b) => a - b);
+  bmChips.innerHTML = '';
+  if (!list.length) { bmRow.classList.add('hidden'); return; }
+  bmRow.classList.remove('hidden');
+  list.forEach(p => {
+    const chip = document.createElement('button');
+    chip.className = 'bm-chip';
+    chip.textContent = 'صفحہ ' + p;
+    chip.addEventListener('click', () => goTo(p));
+    bmChips.appendChild(chip);
+  });
+  btnBookmark.classList.toggle('active', list.includes(curPage));
+}
+
+/* ---------- صفحہ رینڈر (ایک وقت میں ایک صفحہ) ---------- */
+async function renderPage() {
+  if (!pdfDoc) return;
+  if (renderTask) { try { renderTask.cancel(); } catch (e) { /* ignored */ } }
+  const page = await pdfDoc.getPage(curPage);
+  const base = page.getViewport({ scale: 1 });
+  const availW = Math.max(320, viewerBox.clientWidth - 28);
+  fitScale = availW / base.width;
+  const viewport = page.getViewport({ scale: fitScale * zoom });
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(viewport.width * dpr);
+  canvas.height = Math.floor(viewport.height * dpr);
+  canvas.style.width = Math.floor(viewport.width) + 'px';
+  canvas.style.height = Math.floor(viewport.height) + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  renderTask = page.render({ canvasContext: ctx, viewport });
+  try { await renderTask.promise; } catch (e) { if (e && e.name !== 'RenderingCancelledException') throw e; }
+  renderTask = null;
+  pageInd.textContent = 'صفحہ ' + curPage + ' / ' + totalPages;
+  pageJump.value = curPage;
+  pageJump.max = totalPages;
+  btnPrev.disabled = curPage <= 1;
+  btnNext.disabled = curPage >= totalPages;
+  zoomInd.textContent = Math.round(zoom * 100) + '٪';
+  btnBookmark.classList.toggle('active', loadBookmarks().includes(curPage));
+  saveLastPage();
+}
+
+function goTo(n) {
+  const p = parseInt(n, 10);
+  if (!pdfDoc || !p || p < 1 || p > totalPages) { pageJump.value = curPage; return; }
+  curPage = p;
+  renderPage();
+}
+btnPrev.addEventListener('click', () => { if (curPage > 1) { curPage--; renderPage(); } });
+btnNext.addEventListener('click', () => { if (curPage < totalPages) { curPage++; renderPage(); } });
+pageJump.addEventListener('change', () => goTo(pageJump.value));
+btnZoomIn.addEventListener('click', () => { zoom = Math.min(3, +(zoom + 0.25).toFixed(2)); renderPage(); });
+btnZoomOut.addEventListener('click', () => { zoom = Math.max(0.5, +(zoom - 0.25).toFixed(2)); renderPage(); });
+btnFull.addEventListener('click', () => {
+  if (document.fullscreenElement) { document.exitFullscreen(); }
+  else if (viewerBox.requestFullscreen) { viewerBox.requestFullscreen(); }
+});
+btnBookmark.addEventListener('click', () => {
+  if (!pdfDoc) return;
+  let list = loadBookmarks();
+  if (list.includes(curPage)) list = list.filter(p => p !== curPage);
+  else list.push(curPage);
+  saveBookmarks(list);
+  renderBookmarks();
+  statusMsg.textContent = '';
+});
+
+/* ---------- ڈاؤن لوڈ (آف لائن پڑھنے کے لیے) ---------- */
+btnDownload.addEventListener('click', async () => {
+  if (!pdfUrl) return;
+  btnDownload.disabled = true;
+  try {
+    let url = blobUrl;
+    if (!url) {
+      const res = await fetch(pdfUrl);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const blob = new Blob([await res.arrayBuffer()], { type: 'application/pdf' });
+      url = URL.createObjectURL(blob);
+      blobUrl = url;
+    }
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (book ? book.title : 'kitab') + '-v' + volNo + '.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (window.MaktabaDownloads) {
+      window.MaktabaDownloads.record('book',
+        { id: (bookId != null ? String(bookId) : 'direct') + '-v' + volNo, title: bookLabel, src: pdfUrl }, 'done');
+    }
+  } catch (e) {
+    /* fetch ناکام ہو تو براہِ راست لنک استعمال کریں (http(s) پر) */
+    if (/^(https?:|blob:)/i.test(pdfUrl)) {
+      const a = document.createElement('a');
+      a.href = pdfUrl;
+      a.download = (book ? book.title : 'kitab') + '-v' + volNo + '.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+  }
+  btnDownload.disabled = false;
+});
+
+/* ---------- شیئر ---------- */
+btnShare.addEventListener('click', async () => {
+  const shareData = { title: bookLabel, text: bookLabel + ' — مکتبۃ الارشاد', url: location.href };
+  try {
+    if (navigator.share) { await navigator.share(shareData); return; }
+    throw new Error('no share');
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    try {
+      await navigator.clipboard.writeText(location.href);
+      statusMsg.style.display = 'block';
+      statusMsg.textContent = 'لنک کاپی ہو گیا';
+      setTimeout(() => { if (pdfDoc) statusMsg.style.display = 'none'; }, 2000);
+    } catch (err) {
+      statusMsg.style.display = 'block';
+      statusMsg.textContent = 'لنک: ' + location.href;
+    }
+  }
+});
+
+/* ---------- پی ڈی ایف کے اندر تلاش ---------- */
+function updateMatchUI() {
+  const total = matches.reduce((s, m) => s + m.count, 0);
+  if (searching) { searchCount.textContent = 'تلاش جاری ہے…'; }
+  else if (!matches.length) { searchCount.textContent = searchInput.value.trim() ? 'کوئی نتیجہ نہیں' : ''; }
+  else { searchCount.textContent = total + ' نتائج · ' + (matchIdx + 1) + '/' + matches.length; }
+  btnMatchPrev.disabled = !matches.length;
+  btnMatchNext.disabled = !matches.length;
+}
+async function runSearch() {
+  const q = searchInput.value.trim();
+  matches = [];
+  matchIdx = -1;
+  if (!pdfDoc || !q) { updateMatchUI(); return; }
+  searching = true;
+  updateMatchUI();
+  const needle = q.toLowerCase();
+  for (let p = 1; p <= totalPages; p++) {
+    try {
+      const page = await pdfDoc.getPage(p);
+      const tc = await page.getTextContent();
+      const text = tc.items.map(it => it.str || '').join(' ').toLowerCase();
+      let count = 0, idx = 0;
+      while ((idx = text.indexOf(needle, idx)) !== -1) { count++; idx += needle.length; }
+      if (count) matches.push({ page: p, count });
+    } catch (e) { /* اس صفحے کا متن نہ ملا تو اگلا صفحہ */ }
+  }
+  searching = false;
+  if (matches.length) { matchIdx = 0; goTo(matches[0].page); }
+  updateMatchUI();
+}
+let searchTimer = null;
+searchInput.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(runSearch, 600);
+});
+searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(searchTimer); runSearch(); } });
+function stepMatch(d) {
+  if (!matches.length) return;
+  matchIdx = (matchIdx + d + matches.length) % matches.length;
+  goTo(matches[matchIdx].page);
+  updateMatchUI();
+}
+btnMatchNext.addEventListener('click', () => stepMatch(1));
+btnMatchPrev.addEventListener('click', () => stepMatch(-1));
+
+/* ---------- PDF.js لوڈ کریں اور PDF کھولیں ---------- */
+async function openPdf() {
+  if (!pdfUrl) {
+    showError('کتاب نہیں ملی', 'یہ کتاب یا جلد موجود نہیں — لنک چیک کریں یا فہرست سے دوبارہ کھولیں۔');
+    return;
+  }
+  showLoading('پی ڈی ایف لوڈ ہو رہی ہے…');
+  setToolbarEnabled(false);
+  let pdfjsLib;
+  try {
+    pdfjsLib = await import('../assets/vendor/pdfjs/build/pdf.mjs');
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      new URL('../assets/vendor/pdfjs/build/pdf.worker.mjs', import.meta.url).toString();
+  } catch (e) {
+    showError('پی ڈی ایف ریڈر لوڈ نہ ہو سکا', 'ریڈر فائل دستیاب نہیں — براؤزر میں کھولنے کی کوشش کریں۔');
+    return;
+  }
+  try {
+    /* url سے لوڈ: range-capable ہوسٹ پر pdf.js خود Range
+       درخواستیں استعمال کرتا ہے، بڑی فائل بھی ایک وقت میں
+       ایک صفحہ رینڈر ہوتی ہے۔ */
+    pdfDoc = await pdfjsLib.getDocument({
+      url: pdfUrl,
+      standardFontDataUrl: new URL('../assets/vendor/pdfjs/standard_fonts/', import.meta.url).toString(),
+      useSystemFonts: false
+    }).promise;
+    totalPages = pdfDoc.numPages;
+    curPage = loadLastPage();
+    spinner.style.display = 'none';
+    statusMsg.style.display = 'none';
+    canvas.classList.remove('hidden');
+    setToolbarEnabled(true);
+    renderBookmarks();
+    await renderPage();
+  } catch (e) {
+    showError('پی ڈی ایف لوڈ نہ ہو سکی', 'فائل دستیاب نہیں، خراب ہے، یا سرور سے رابطہ نہیں ہو سکا۔');
+  }
+}
+
+btnRetry.addEventListener('click', () => { pdfDoc = null; openPdf(); });
+
+/* ---------- integration hook: ایڈمن پینل / بیک اینڈ ---------- */
+window.MaktabaSection = {
+  section: 'books',
+  setItems: function (items) {
+    BOOKS.length = 0;
+    (items || []).forEach(b => BOOKS.push(b));
+    /* کتاب بدل گئی ہو تو موجودہ کتاب دوبارہ تلاش کریں */
+    if (bookId != null) {
+      const b = BOOKS.find(x => String(x.id) === String(bookId)) || null;
+      if (b) {
+        const v = (b.volumes || []).find(x => x.no === volNo) || null;
+        if (v && v.pdf && v.pdf !== pdfUrl) {
+          book = b; vol = v; pdfUrl = v.pdf;
+          bookLabel = b.title + ' — ' + (v.title || ('جلد ' + v.no));
+          pageTitle.textContent = b.title;
+          btnOpenBrowser.href = pdfUrl;
+          pdfDoc = null;
+          openPdf();
+        }
+      }
+    }
+  }
+};
+
+openPdf();
+</script>
+<script src="../assets/js/api.js"></script>
+</body>
+</html>

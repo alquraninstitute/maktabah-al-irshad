@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مضامین — مکتبۃ الارشاد</title>
+<style>
+  @font-face {
+    font-family: 'Nastaliq';
+    src: url('../NotoNastaliqUrdu.ttf') format('truetype');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; max-width: 720px; margin: 0 auto; height: 1280px; overflow: hidden; }
+  body {
+    background: #171717 url('../smoke-bg.png') center / cover no-repeat;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #F8F5EC;
+    position: relative;
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 90% 55% at 50% 30%, rgba(201,166,83,0.08) 0%, rgba(23,23,23,0) 55%),
+                radial-gradient(ellipse 120% 100% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.4) 100%);
+  }
+  .page { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+
+  /* ===== top bar: back + title ===== */
+  .topbar {
+    display: flex; align-items: center;
+    padding: 34px 28px 0;
+  }
+  .back {
+    flex: 0 0 48px; width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid #C9A653; border-radius: 50%;
+    color: #E7CC86; font-size: 26px; text-decoration: none; line-height: 1;
+    background: rgba(23,23,23,0.6);
+  }
+  .page-title {
+    flex: 1; text-align: center;
+    font-family: 'Nastaliq', serif; font-size: 40px; line-height: 2;
+    background: linear-gradient(180deg, #F4E4B8 0%, #E7CC86 35%, #C9A653 68%, #A8843A 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin-left: 48px;
+  }
+  .title-icon { flex: 0 0 48px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+  .title-icon svg { width: 40px; height: 40px; }
+
+  /* ===== search ===== */
+  .search-wrap { padding: 22px 28px 0; }
+  .search-box {
+    display: flex; align-items: center; gap: 10px;
+    border: 1.5px solid #C9A653; border-radius: 999px;
+    background: rgba(23,23,23,0.72);
+    padding: 6px 18px;
+  }
+  .search-box svg { flex: 0 0 24px; width: 24px; height: 24px; }
+  .search-box input {
+    flex: 1; background: transparent; border: none; outline: none;
+    font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.9;
+    color: #F8F5EC; padding: 0;
+  }
+  .search-box input::placeholder { color: rgba(248,245,236,0.45); }
+
+  /* ===== filter chips ===== */
+  .chips-wrap { padding: 16px 28px 0; }
+  .chips-wrap.hidden { display: none; }
+  .chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+  .chip-row:first-child { margin-top: 0; }
+  .chip-label { font-family: 'Nastaliq', serif; font-size: 20px; line-height: 1.8; color: #E7CC86; margin-left: 4px; }
+  .chip {
+    font-family: 'Nastaliq', serif; font-size: 20px; line-height: 1.7;
+    color: #F8F5EC; background: rgba(23,23,23,0.72);
+    border: 1.5px solid rgba(201,166,83,0.6); border-radius: 999px;
+    padding: 2px 16px 4px; cursor: pointer;
+  }
+  .chip.active { background: rgba(201,166,83,0.22); border-color: #E7CC86; color: #F4E4B8; }
+
+  /* ===== list (scrolls) ===== */
+  .list { flex: 1; overflow-y: auto; padding: 22px 28px 16px; scrollbar-width: thin; scrollbar-color: #C9A653 transparent; }
+  .list::-webkit-scrollbar { width: 5px; }
+  .list::-webkit-scrollbar-thumb { background: #C9A653; border-radius: 3px; }
+  .list::-webkit-scrollbar-track { background: transparent; }
+
+  /* ===== empty state ===== */
+  .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 70px 20px 0; }
+  .empty-icon {
+    width: 110px; height: 110px; border: 1.5px solid #C9A653; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(201,166,83,0.08);
+  }
+  .empty-icon svg { width: 58px; height: 58px; }
+  .empty-title { font-family: 'Nastaliq', serif; font-size: 30px; line-height: 2.1; color: #F4E4B8; margin-top: 30px; }
+  .empty-sub { font-family: 'Nastaliq', serif; font-size: 22px; line-height: 2; color: rgba(248,245,236,0.6); margin-top: 8px; }
+
+  /* ===== article card ===== */
+  .article-card {
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    padding: 18px 20px 16px; margin-bottom: 18px;
+    cursor: pointer;
+  }
+  .article-card:active { border-color: #E7CC86; }
+  .card-title { font-family: 'Nastaliq', serif; font-size: 28px; line-height: 1.9; color: #F4E4B8; }
+  .card-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; align-items: center; }
+  .card-meta span { font-family: Georgia, serif; font-size: 15px; letter-spacing: 0.5px; color: #E7CC86; opacity: 0.9; }
+  .card-meta .src { font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.8; color: #F8F5EC; opacity: 1; }
+  .card-meta .tag {
+    font-family: 'Nastaliq', serif; font-size: 18px; line-height: 1.8;
+    border: 1px solid rgba(201,166,83,0.6); border-radius: 999px; padding: 0 12px;
+    color: #E7CC86; opacity: 1;
+  }
+  .card-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .card-btn {
+    font-family: 'Nastaliq', serif; font-size: 20px; line-height: 1.8;
+    color: #E7CC86; background: rgba(201,166,83,0.12);
+    border: 1.5px solid #C9A653; border-radius: 999px;
+    padding: 2px 20px 4px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .card-btn svg { width: 20px; height: 20px; }
+  .card-btn.downloading { min-width: 110px; justify-content: center; }
+
+  /* ===== download manager ===== */
+  .dl-manager {
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    margin: 0 28px 14px; padding: 12px 18px 14px;
+  }
+  .dl-manager.hidden { display: none; }
+  .dl-head { display: flex; align-items: center; justify-content: space-between; }
+  .dl-title { font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.8; color: #F4E4B8; }
+  .dl-clear { background: transparent; border: none; color: #E7CC86; font-size: 20px; cursor: pointer; line-height: 1; }
+  .dl-entry { margin-top: 10px; }
+  .dl-row { display: flex; align-items: center; gap: 10px; }
+  .dl-name { flex: 1; min-width: 0; font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.8; color: #F8F5EC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dl-pct { font-family: Georgia, serif; font-size: 15px; color: #E7CC86; min-width: 48px; text-align: left; direction: ltr; }
+  .dl-status { font-family: Georgia, serif; font-size: 14px; color: rgba(248,245,236,0.65); white-space: nowrap; }
+  .dl-bar { height: 5px; border-radius: 3px; background: rgba(201,166,83,0.25); margin-top: 6px; overflow: hidden; }
+  .dl-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #C9A653, #E7CC86); border-radius: 3px; transition: width 0.2s linear; }
+  .dl-entry.failed .dl-fill { background: #b0604a; }
+  .dl-btn {
+    flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: transparent; color: #E7CC86;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1;
+  }
+
+  /* ===== toast ===== */
+  .toast {
+    position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%);
+    background: rgba(16,13,6,0.96); border: 1.5px solid #C9A653; border-radius: 999px;
+    color: #F4E4B8; font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.8;
+    padding: 6px 24px 8px; white-space: nowrap; opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease; z-index: 5;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ===== footer line ===== */
+  .footer { text-align: center; padding: 6px 0 10px; }
+  .footer .rule { width: 64px; height: 1px; background: #C9A653; margin: 0 auto 10px; opacity: 0.8; }
+  .footer .name { font-family: Georgia, serif; font-size: 18px; letter-spacing: 5px; color: #E7CC86; text-transform: uppercase; }
+
+  @media (max-width: 480px) {
+    .topbar { padding: 24px 16px 0; }
+    .back { flex-basis: 42px; width: 42px; height: 42px; font-size: 22px; }
+    .page-title { font-size: 30px; margin-left: 42px; }
+    .title-icon { flex-basis: 42px; width: 42px; height: 42px; }
+    .title-icon svg { width: 32px; height: 32px; }
+    .search-wrap { padding: 16px 16px 0; }
+    .search-box input { font-size: 20px; }
+    .chips-wrap { padding: 12px 16px 0; }
+    .chip { font-size: 18px; padding: 1px 13px 3px; }
+    .chip-label { font-size: 18px; }
+    .list { padding: 16px 16px 12px; }
+    .empty-title { font-size: 24px; }
+    .empty-sub { font-size: 19px; }
+    .empty-icon { width: 88px; height: 88px; }
+    .empty-icon svg { width: 46px; height: 46px; }
+    .card-title { font-size: 24px; }
+    .card-meta .src { font-size: 19px; }
+    .card-btn { font-size: 18px; }
+    .dl-title { font-size: 20px; }
+    .dl-name { font-size: 19px; }
+    .dl-manager { margin: 0 16px 12px; }
+    .footer .name { font-size: 15px; letter-spacing: 4px; }
+  }
+</style>
+</head>
+<body>
+  <div class="vignette"></div>
+  <div class="page">
+
+    <div class="topbar">
+      <a class="back" href="../home.html">&#8594;</a>
+      <div class="page-title">مضامین</div>
+      <div class="title-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="7" width="24" height="34" rx="3"/><path d="M18,15 H30 M18,21 H30 M18,27 H26"/></svg></div>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5,16.5 L21,21"/></svg>
+        <input id="searchInput" type="search" placeholder="عنوان تلاش کریں…" aria-label="تلاش">
+      </div>
+    </div>
+
+    <div class="global-search-link" style="text-align:center;padding:12px 28px 0;">
+      <a id="globalSearchLink" href="../search.html" style="font-family:'Nastaliq',serif;font-size:21px;line-height:1.9;color:#E7CC86;text-decoration:underline;text-underline-offset:4px;">تمام حصوں میں تلاش کریں</a>
+    </div>
+    <script>
+    /* عالمی تلاش کا لنک — موجودہ تلاش کا لفظ ساتھ لے جاتا ہے */
+    (function () {
+      var input = document.getElementById('searchInput');
+      var link = document.getElementById('globalSearchLink');
+      if (!input || !link) return;
+      function sync() { link.href = '../search.html?q=' + encodeURIComponent((input.value || '').trim()); }
+      input.addEventListener('input', sync);
+      sync();
+      /* سوانح حیات میں تلاش کا خانہ ریڈر کھلنے پر چھپ جاتا ہے — لنک بھی ساتھ چھپے */
+      var wrap = document.getElementById('searchWrap');
+      if (wrap && window.MutationObserver) {
+        var linkWrap = link.parentNode;
+        var syncHidden = function () { linkWrap.style.display = wrap.classList.contains('hidden') ? 'none' : ''; };
+        new MutationObserver(syncHidden).observe(wrap, { attributes: true, attributeFilter: ['class'] });
+        syncHidden();
+      }
+    })();
+    </script>
+
+    <div class="chips-wrap hidden" id="chipsWrap">
+      <div class="chip-row" id="sourceChips"></div>
+      <div class="chip-row" id="categoryChips"></div>
+    </div>
+
+    <main class="list" id="list">
+      <div id="cards"></div>
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="7" width="24" height="34" rx="3"/><path d="M18,15 H30 M18,21 H30 M18,27 H26"/></svg></div>
+        <div class="empty-title" id="emptyTitle">ابھی کوئی مضمون موجود نہیں</div>
+        <div class="empty-sub" id="emptySub">مضامین ملنے پر یہاں شامل کیے جائیں گے۔</div>
+      </div>
+    </main>
+
+    <div class="dl-manager hidden" id="dlManager">
+      <div class="dl-head">
+        <div class="dl-title">ڈاؤن لوڈز</div>
+        <button class="dl-clear" id="dlClear" title="صاف کریں">✕</button>
+      </div>
+      <a class="dl-all-link" href="../downloads.html" style="display:block;font-family:'Nastaliq',serif;font-size:20px;line-height:1.9;color:#E7CC86;text-decoration:underline;text-underline-offset:4px;">تمام ڈاؤن لوڈز دیکھیں</a>
+      <div id="dlEntries"></div>
+    </div>
+
+    <div class="footer">
+      <div class="rule"></div>
+      <div class="name">Meem Online Academy</div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+  </div>
+
+<script src="../assets/js/downloads-store.js"></script>
+<script>
+/* ============================================================
+   اصل مضامین کا ڈیٹا — یہاں شامل کریں
+   جب مضامین مل جائیں تو ہر مضمون اس فہرست میں اس طرح لکھیں:
+   { id: "a-01",
+     title: "مضمون کا عنوان",
+     body: "مکمل مضمون کا متن…",
+     source: "اخبار کا نام",
+     date: "6 دسمبر 2026",
+     issue: "123",
+     page: "4",
+     category: "زمرہ",
+     pdf: "articles/a-01.pdf",
+     allowDownload: true,
+     status: "published" }
+   pdf اور allowDownload اختیاری ہیں — جن مضامین کی پی ڈی ایف
+   یا ڈاؤن لوڈ کی اجازت نہ ہو، ان پر ڈاؤن لوڈ بٹن نہیں دکھایا جاتا۔
+   فہرست خالی ہے تو نیچے والا خالی پیغام خودبخود ظاہر ہوتا ہے —
+   کوئی جعلی مواد نہیں بنایا جاتا۔
+   ============================================================ */
+const ARTICLES = [];
+
+const STORE_KEY = 'maktaba_articles_v1';
+
+const listEl = document.getElementById('list');
+const cardsEl = document.getElementById('cards');
+const emptyState = document.getElementById('emptyState');
+const emptyTitle = document.getElementById('emptyTitle');
+const emptySub = document.getElementById('emptySub');
+const searchInput = document.getElementById('searchInput');
+const chipsWrap = document.getElementById('chipsWrap');
+const sourceChipsEl = document.getElementById('sourceChips');
+const categoryChipsEl = document.getElementById('categoryChips');
+const toastEl = document.getElementById('toast');
+
+let activeSource = null;
+let activeCategory = null;
+let toastTimer = null;
+
+function esc(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+/* ---------- shared store with the reader page (same tab) ----------
+   The admin panel sets items through window.MaktabaSection.setItems;
+   they are kept in sessionStorage so the reader page opened from a
+   card can find the same article in this tab. No API is called. */
+function loadStored() {
+  try {
+    const raw = sessionStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const arr = JSON.parse(raw);
+    if (Array.isArray(arr) && arr.length) {
+      ARTICLES.length = 0;
+      ARTICLES.push.apply(ARTICLES, arr);
+    }
+  } catch (e) { /* storage unavailable: keep the empty list */ }
+}
+function persistStored() {
+  try { sessionStorage.setItem(STORE_KEY, JSON.stringify(ARTICLES)); } catch (e) { /* ignore */ }
+}
+
+/* ---------- filter chips (built from the data) ---------- */
+function buildChips() {
+  const sources = [];
+  const categories = [];
+  ARTICLES.forEach(it => {
+    if (it.source && sources.indexOf(it.source) === -1) sources.push(it.source);
+    if (it.category && categories.indexOf(it.category) === -1) categories.push(it.category);
+  });
+  if (ARTICLES.length === 0) {
+    chipsWrap.classList.add('hidden');
+    sourceChipsEl.innerHTML = '';
+    categoryChipsEl.innerHTML = '';
+    return;
+  }
+  chipsWrap.classList.remove('hidden');
+  sourceChipsEl.innerHTML = '';
+  categoryChipsEl.innerHTML = '';
+
+  const srcLabel = document.createElement('span');
+  srcLabel.className = 'chip-label';
+  srcLabel.textContent = 'ماخذ:';
+  sourceChipsEl.appendChild(srcLabel);
+  const catLabel = document.createElement('span');
+  catLabel.className = 'chip-label';
+  catLabel.textContent = 'زمرہ:';
+  categoryChipsEl.appendChild(catLabel);
+
+  const allSrc = document.createElement('button');
+  allSrc.className = 'chip' + (activeSource === null ? ' active' : '');
+  allSrc.textContent = 'سب';
+  allSrc.addEventListener('click', () => { activeSource = null; buildChips(); renderList(searchInput.value); });
+  sourceChipsEl.appendChild(allSrc);
+  sources.forEach(s => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (activeSource === s ? ' active' : '');
+    b.textContent = s;
+    b.addEventListener('click', () => { activeSource = s; buildChips(); renderList(searchInput.value); });
+    sourceChipsEl.appendChild(b);
+  });
+
+  const allCat = document.createElement('button');
+  allCat.className = 'chip' + (activeCategory === null ? ' active' : '');
+  allCat.textContent = 'سب';
+  allCat.addEventListener('click', () => { activeCategory = null; buildChips(); renderList(searchInput.value); });
+  categoryChipsEl.appendChild(allCat);
+  categories.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (activeCategory === c ? ' active' : '');
+    b.textContent = c;
+    b.addEventListener('click', () => { activeCategory = c; buildChips(); renderList(searchInput.value); });
+    categoryChipsEl.appendChild(b);
+  });
+}
+
+/* ---------- list rendering ---------- */
+function filteredItems(query) {
+  const q = (query || '').trim();
+  return ARTICLES.filter(it =>
+    (!q || it.title.includes(q)) &&
+    (activeSource === null || it.source === activeSource) &&
+    (activeCategory === null || it.category === activeCategory));
+}
+
+function renderList(query) {
+  const items = filteredItems(query);
+  cardsEl.innerHTML = '';
+  if (items.length === 0) {
+    emptyState.style.display = 'flex';
+    if (ARTICLES.length === 0) {
+      emptyTitle.textContent = 'ابھی کوئی مضمون موجود نہیں';
+      emptySub.textContent = 'مضامین ملنے پر یہاں شامل کیے جائیں گے۔';
+    } else {
+      emptyTitle.textContent = 'تلاش کے مطابق کچھ نہیں ملا';
+      emptySub.textContent = 'دوسرا لفظ آزمائیں۔';
+    }
+    return;
+  }
+  emptyState.style.display = 'none';
+  items.forEach(it => {
+    const card = document.createElement('article');
+    card.className = 'article-card';
+    card.dataset.id = it.id;
+    const canDownload = !!it.pdf && it.allowDownload !== false;
+    card.innerHTML =
+      '<h3 class="card-title">' + esc(it.title) + '</h3>' +
+      '<div class="card-meta">' +
+        (it.source ? '<span class="src">' + esc(it.source) + '</span>' : '') +
+        (it.date ? '<span>' + esc(it.date) + '</span>' : '') +
+      '</div>' +
+      '<div class="card-meta">' +
+        (it.issue ? '<span>شمارہ ' + esc(it.issue) + '</span>' : '') +
+        (it.page ? '<span>صفحہ ' + esc(it.page) + '</span>' : '') +
+        (it.category ? '<span class="tag">' + esc(it.category) + '</span>' : '') +
+      '</div>' +
+      '<div class="card-actions">' +
+        '<button class="card-btn btn-share" aria-label="شیئر کریں">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6,13.5 L15.4,17.5 M15.4,6.5 L8.6,10.5"/></svg>' +
+          'شیئر' +
+        '</button>' +
+        (canDownload
+          ? '<button class="card-btn btn-dl" aria-label="ڈاؤن لوڈ کریں">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12,3 L12,15"/><path d="M6,11 L12,17 L18,11"/><path d="M4,21 L20,21"/></svg>' +
+            'ڈاؤن لوڈ' +
+            '</button>'
+          : '') +
+      '</div>';
+    card.addEventListener('click', () => openReader(it));
+    card.querySelector('.btn-share').addEventListener('click', e => { e.stopPropagation(); shareArticle(it); });
+    const dlBtn = card.querySelector('.btn-dl');
+    if (dlBtn) dlBtn.addEventListener('click', e => { e.stopPropagation(); downloadItem(it, e.currentTarget); });
+    cardsEl.appendChild(card);
+  });
+}
+
+function openReader(it) {
+  persistStored();
+  window.location.href = 'article-reader.html?id=' + encodeURIComponent(it.id);
+}
+
+/* ---------- share ---------- */
+async function shareArticle(it) {
+  const url = window.location.href.split('?')[0].replace('mazameen.html', 'article-reader.html') +
+    '?id=' + encodeURIComponent(it.id);
+  const text = it.title + (it.source ? ' — ' + it.source : '');
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: it.title, text: text, url: url });
+      showToast('شیئر ہو گیا');
+      return;
+    }
+    throw new Error('no share');
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    try {
+      await navigator.clipboard.writeText(text + '\n' + url);
+      showToast('لنک کاپی ہو گیا');
+    } catch (err) {
+      showToast('شیئر دستیاب نہیں');
+    }
+  }
+}
+
+/* ---------- download manager ---------- */
+const dlManager = document.getElementById('dlManager');
+const dlEntries = document.getElementById('dlEntries');
+const dlClear = document.getElementById('dlClear');
+const downloads = new Map(); /* id -> { it, status, received, total, controller, blobUrl, viaBrowser } */
+
+function showManager() { dlManager.classList.remove('hidden'); }
+function hideManagerIfEmpty() { if (downloads.size === 0) dlManager.classList.add('hidden'); }
+
+function recordStore(it, status) {
+  if (!window.MaktabaDownloads) return;
+  try { window.MaktabaDownloads.record('article', { id: it.id, title: it.title, src: it.pdf }, status); } catch (e) { /* ignore */ }
+}
+function updateStore(id, patch) {
+  if (!window.MaktabaDownloads) return;
+  try { window.MaktabaDownloads.update('article', id, patch); } catch (e) { /* ignore */ }
+}
+
+function renderDlEntry(id) {
+  const d = downloads.get(id);
+  if (!d) return;
+  let el = dlEntries.querySelector('[data-dl="' + id + '"]');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'dl-entry';
+    el.dataset.dl = id;
+    el.innerHTML =
+      '<div class="dl-row">' +
+        '<div class="dl-name">' + esc(d.it.title) + '</div>' +
+        '<span class="dl-pct">0٪</span>' +
+        '<span class="dl-status">جاری ہے…</span>' +
+        '<button class="dl-btn" title="منسوخ کریں">✕</button>' +
+      '</div>' +
+      '<div class="dl-bar"><div class="dl-fill"></div></div>';
+    dlEntries.appendChild(el);
+  }
+  const pct = d.total ? Math.round(d.received / d.total * 100) : 0;
+  const fill = el.querySelector('.dl-fill');
+  const pctEl = el.querySelector('.dl-pct');
+  const statusEl = el.querySelector('.dl-status');
+  const btn = el.querySelector('.dl-btn');
+  if (d.status === 'downloading') {
+    fill.style.width = (d.total ? pct : 0) + '%';
+    pctEl.textContent = d.total ? pct + '٪' : '…';
+    statusEl.textContent = 'جاری ہے…';
+    btn.textContent = '✕';
+    btn.title = 'منسوخ کریں';
+    btn.onclick = () => cancelDownload(id);
+  } else if (d.status === 'done') {
+    fill.style.width = '100%';
+    pctEl.textContent = '100٪';
+    statusEl.textContent = d.viaBrowser ? 'براؤزر سے محفوظ ہو رہا ہے' : 'مکمل';
+    el.classList.remove('failed');
+    btn.textContent = '✕';
+    btn.title = 'ہٹائیں';
+    btn.onclick = () => { downloads.delete(id); el.remove(); hideManagerIfEmpty(); };
+  } else if (d.status === 'failed') {
+    el.classList.add('failed');
+    statusEl.textContent = 'ناکام — دوبارہ کوشش کریں';
+    btn.textContent = '↻';
+    btn.title = 'دوبارہ کوشش کریں';
+    btn.onclick = () => { downloads.delete(id); el.remove(); hideManagerIfEmpty(); downloadItem(d.it, null); };
+  }
+}
+
+function cancelDownload(id) {
+  const d = downloads.get(id);
+  if (d && d.controller) d.controller.abort();
+}
+
+dlClear.addEventListener('click', () => {
+  for (const [id, d] of [...downloads]) {
+    if (d.status !== 'downloading') {
+      downloads.delete(id);
+      const el = dlEntries.querySelector('[data-dl="' + id + '"]');
+      if (el) el.remove();
+    }
+  }
+  hideManagerIfEmpty();
+});
+
+async function downloadItem(it, btn) {
+  if (!it.pdf) return;
+  const existing = downloads.get(it.id);
+  if (existing && existing.status === 'downloading') return;
+  if (existing && existing.status === 'done' && existing.blobUrl) {
+    const a = document.createElement('a');
+    a.href = existing.blobUrl;
+    a.download = (it.title || 'mazmoon') + '.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return;
+  }
+  const original = btn ? btn.innerHTML : '';
+  const controller = new AbortController();
+  downloads.set(it.id, { it, status: 'downloading', received: 0, total: 0, controller, blobUrl: null });
+  recordStore(it, 'downloading');
+  showManager();
+  renderDlEntry(it.id);
+  const setBtn = t => { if (btn) { btn.classList.add('downloading'); btn.innerHTML = esc(t); } };
+  try {
+    const res = await fetch(it.pdf, { signal: controller.signal });
+    if (!res.ok) throw new Error('fetch failed');
+    const total = parseInt(res.headers.get('content-length') || '0', 10);
+    const d = downloads.get(it.id);
+    d.total = total;
+    const reader = res.body.getReader();
+    const chunks = [];
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      d.received += value.length;
+      setBtn(total ? Math.round(d.received / total * 100) + '٪' : '…');
+      renderDlEntry(it.id);
+      updateStore(it.id, { progress: total ? Math.round(d.received / total * 100) : 0 });
+    }
+    const blob = new Blob(chunks, { type: 'application/pdf' });
+    d.blobUrl = URL.createObjectURL(blob);
+    d.status = 'done';
+    renderDlEntry(it.id);
+    updateStore(it.id, { status: 'done', progress: 100 });
+    const a = document.createElement('a');
+    a.href = d.blobUrl;
+    a.download = (it.title || 'mazmoon') + '.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (e) {
+    const d = downloads.get(it.id);
+    if (e && e.name === 'AbortError') {
+      downloads.delete(it.id);
+      const el = dlEntries.querySelector('[data-dl="' + it.id + '"]');
+      if (el) el.remove();
+      hideManagerIfEmpty();
+    } else if (d) {
+      /* fetch is blocked for local file:// previews; a raw anchor click can
+         navigate away there, so the direct link is only used for http(s) URLs.
+         On a hosted site fetch works and this fallback is rarely needed. */
+      if (/^(https?:|blob:)/i.test(it.pdf)) {
+        const a = document.createElement('a');
+        a.href = it.pdf;
+        a.download = (it.title || 'mazmoon') + '.pdf';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        d.status = 'done';
+        d.viaBrowser = true;
+        d.total = Math.max(d.received, 1);
+        d.received = d.total;
+        renderDlEntry(it.id);
+        updateStore(it.id, { status: 'done', progress: 100 });
+      } else {
+        d.status = 'failed';
+        renderDlEntry(it.id);
+        updateStore(it.id, { status: 'failed' });
+      }
+    }
+  }
+  if (btn) { btn.classList.remove('downloading'); btn.innerHTML = original; }
+}
+
+/* ---------- search ---------- */
+searchInput.addEventListener('input', () => renderList(searchInput.value));
+
+/* ---------- admin integration hook ---------- */
+window.MaktabaSection = {
+  section: 'articles',
+  setItems: function (items) {
+    if (!Array.isArray(items)) return;
+    ARTICLES.length = 0;
+    ARTICLES.push.apply(ARTICLES, items);
+    activeSource = null;
+    activeCategory = null;
+    persistStored();
+    buildChips();
+    renderList(searchInput.value);
+  }
+};
+
+loadStored();
+buildChips();
+renderList('');
+</script>
+<script src="../assets/js/api.js"></script>
+</body>
+</html>

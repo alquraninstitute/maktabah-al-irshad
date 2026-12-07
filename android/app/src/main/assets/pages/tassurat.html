@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تاثرات — مکتبۃ الارشاد</title>
+<style>
+  @font-face {
+    font-family: 'Nastaliq';
+    src: url('../NotoNastaliqUrdu.ttf') format('truetype');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; max-width: 720px; margin: 0 auto; height: 1280px; overflow: hidden; }
+  body {
+    background: #171717 url('../smoke-bg.png') center / cover no-repeat;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #F8F5EC;
+    position: relative;
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 90% 55% at 50% 30%, rgba(201,166,83,0.08) 0%, rgba(23,23,23,0) 55%),
+                radial-gradient(ellipse 120% 100% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.4) 100%);
+  }
+  .page { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+
+  /* ===== top bar: back + title ===== */
+  .topbar {
+    display: flex; align-items: center;
+    padding: 34px 28px 0;
+  }
+  .back {
+    flex: 0 0 48px; width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid #C9A653; border-radius: 50%;
+    color: #E7CC86; font-size: 26px; text-decoration: none; line-height: 1;
+    background: rgba(23,23,23,0.6);
+  }
+  .page-title {
+    flex: 1; text-align: center;
+    font-family: 'Nastaliq', serif; font-size: 40px; line-height: 2;
+    background: linear-gradient(180deg, #F4E4B8 0%, #E7CC86 35%, #C9A653 68%, #A8843A 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin-left: 48px;
+  }
+  .title-icon { flex: 0 0 48px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+  .title-icon svg { width: 40px; height: 40px; }
+
+  /* ===== search ===== */
+  .search-wrap { padding: 22px 28px 0; }
+  .search-box {
+    display: flex; align-items: center; gap: 10px;
+    border: 1.5px solid #C9A653; border-radius: 999px;
+    background: rgba(23,23,23,0.72);
+    padding: 6px 18px;
+  }
+  .search-box svg { flex: 0 0 24px; width: 24px; height: 24px; }
+  .search-box input {
+    flex: 1; background: transparent; border: none; outline: none;
+    font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.9;
+    color: #F8F5EC; padding: 0;
+  }
+  .search-box input::placeholder { color: rgba(248,245,236,0.45); }
+
+  /* ===== filter chips + sort ===== */
+  .controls { padding: 16px 28px 0; display: none; }
+  .controls.visible { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
+  .chip {
+    font-family: 'Nastaliq', serif; font-size: 19px; line-height: 1.8;
+    color: #E7CC86; background: transparent;
+    border: 1px solid rgba(201,166,83,0.6); border-radius: 999px;
+    padding: 0 14px; cursor: pointer;
+  }
+  .chip.active { background: rgba(201,166,83,0.22); border-color: #E7CC86; color: #F4E4B8; }
+  .sort-wrap { display: flex; align-items: center; gap: 6px; }
+  .sort-wrap label { font-family: 'Nastaliq', serif; font-size: 19px; line-height: 1.8; color: rgba(248,245,236,0.7); }
+  .sort-wrap select {
+    font-family: 'Nastaliq', serif; font-size: 19px; line-height: 1.8;
+    color: #F4E4B8; background: rgba(23,23,23,0.85);
+    border: 1px solid rgba(201,166,83,0.6); border-radius: 999px;
+    padding: 0 12px; cursor: pointer; outline: none;
+  }
+  .sort-wrap select option { background: #171717; color: #F8F5EC; }
+
+  /* ===== list (scrolls) ===== */
+  .list { flex: 1; overflow-y: auto; padding: 22px 28px 16px; scrollbar-width: thin; scrollbar-color: #C9A653 transparent; }
+  .list::-webkit-scrollbar { width: 5px; }
+  .list::-webkit-scrollbar-thumb { background: #C9A653; border-radius: 3px; }
+  .list::-webkit-scrollbar-track { background: transparent; }
+
+  /* ===== empty state ===== */
+  .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 70px 20px 0; }
+  .empty-icon {
+    width: 110px; height: 110px; border: 1.5px solid #C9A653; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(201,166,83,0.08);
+  }
+  .empty-icon svg { width: 58px; height: 58px; }
+  .empty-title { font-family: 'Nastaliq', serif; font-size: 30px; line-height: 2.1; color: #F4E4B8; margin-top: 30px; }
+  .empty-sub { font-family: 'Nastaliq', serif; font-size: 22px; line-height: 2; color: rgba(248,245,236,0.6); margin-top: 8px; }
+
+  /* ===== testimonial card ===== */
+  .t-card {
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    padding: 20px 22px 18px; margin-bottom: 18px;
+  }
+  .t-head { display: flex; align-items: center; gap: 16px; }
+  .t-photo {
+    flex: 0 0 64px; width: 64px; height: 64px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: rgba(201,166,83,0.10);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .t-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .t-photo svg { width: 36px; height: 36px; }
+  .t-who { flex: 1; min-width: 0; }
+  .t-name { font-family: 'Nastaliq', serif; font-size: 28px; line-height: 1.9; color: #F4E4B8; }
+  .t-designation { font-family: 'Nastaliq', serif; font-size: 20px; line-height: 1.9; color: rgba(248,245,236,0.7); }
+  .t-text { font-family: 'Nastaliq', serif; font-size: 23px; line-height: 2.2; color: #F8F5EC; margin-top: 10px; }
+  .t-date { font-family: Georgia, serif; font-size: 15px; letter-spacing: 0.5px; color: #E7CC86; opacity: 0.9; margin-top: 10px; }
+
+  /* ===== submission form ===== */
+  .submit-box {
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    padding: 20px 22px 18px; margin-top: 8px; margin-bottom: 8px;
+  }
+  .submit-title { font-family: 'Nastaliq', serif; font-size: 28px; line-height: 1.9; color: #F4E4B8; text-align: center; }
+  .submit-box label {
+    display: block; font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.9;
+    color: #E7CC86; margin-top: 12px;
+  }
+  .submit-box input[type="text"], .submit-box textarea {
+    width: 100%; background: rgba(23,23,23,0.72);
+    border: 1px solid rgba(201,166,83,0.6); border-radius: 12px;
+    font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.9;
+    color: #F8F5EC; padding: 6px 14px; outline: none; margin-top: 4px;
+  }
+  .submit-box input::placeholder, .submit-box textarea::placeholder { color: rgba(248,245,236,0.45); }
+  .submit-box textarea { min-height: 120px; resize: vertical; }
+  .submit-btn {
+    display: block; width: 100%; margin-top: 18px;
+    font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.9;
+    color: #171717; background: linear-gradient(180deg, #E7CC86, #C9A653);
+    border: none; border-radius: 999px; padding: 4px 0; cursor: pointer;
+  }
+  .submit-note { font-family: 'Nastaliq', serif; font-size: 19px; line-height: 1.9; color: rgba(248,245,236,0.6); text-align: center; margin-top: 12px; }
+  .submit-msg { font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.9; text-align: center; margin-top: 12px; color: #F4E4B8; }
+  .submit-msg.error { color: #d98a7a; }
+
+  /* ===== footer line ===== */
+  .footer { text-align: center; padding: 6px 0 10px; }
+  .footer .rule { width: 64px; height: 1px; background: #C9A653; margin: 0 auto 10px; opacity: 0.8; }
+  .footer .name { font-family: Georgia, serif; font-size: 18px; letter-spacing: 5px; color: #E7CC86; text-transform: uppercase; }
+
+  @media (max-width: 480px) {
+    .topbar { padding: 24px 16px 0; }
+    .back { flex-basis: 42px; width: 42px; height: 42px; font-size: 22px; }
+    .page-title { font-size: 30px; margin-left: 42px; }
+    .title-icon { flex-basis: 42px; width: 42px; height: 42px; }
+    .title-icon svg { width: 32px; height: 32px; }
+    .search-wrap { padding: 16px 16px 0; }
+    .search-box input { font-size: 20px; }
+    .controls { padding: 12px 16px 0; }
+    .chip { font-size: 17px; }
+    .sort-wrap label, .sort-wrap select { font-size: 17px; }
+    .list { padding: 16px 16px 12px; }
+    .empty-title { font-size: 24px; }
+    .empty-sub { font-size: 19px; }
+    .empty-icon { width: 88px; height: 88px; }
+    .empty-icon svg { width: 46px; height: 46px; }
+    .t-card { padding: 16px 16px 14px; }
+    .t-photo { flex-basis: 54px; width: 54px; height: 54px; }
+    .t-photo svg { width: 30px; height: 30px; }
+    .t-name { font-size: 24px; }
+    .t-designation { font-size: 18px; }
+    .t-text { font-size: 20px; }
+    .submit-box { padding: 16px 16px 14px; }
+    .submit-title { font-size: 24px; }
+    .submit-box label, .submit-box input[type="text"], .submit-box textarea { font-size: 19px; }
+    .submit-btn { font-size: 21px; }
+    .submit-note, .submit-msg { font-size: 18px; }
+    .footer .name { font-size: 15px; letter-spacing: 4px; }
+  }
+</style>
+</head>
+<body>
+  <div class="vignette"></div>
+  <div class="page">
+
+    <div class="topbar">
+      <a class="back" href="../home.html">&#8594;</a>
+      <div class="page-title">تاثرات</div>
+      <div class="title-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10,11 H38 A4,4 0 0 1 42,15 V29 A4,4 0 0 1 38,33 H25 L16,41 V33 H10 A4,4 0 0 1 6,29 V15 A4,4 0 0 1 10,11 Z"/><path d="M15,20 H33 M15,26 H27"/></svg></div>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5,16.5 L21,21"/></svg>
+        <input id="searchInput" type="search" placeholder="نام یا متن تلاش کریں…" aria-label="تلاش">
+      </div>
+    </div>
+
+    <div class="global-search-link" style="text-align:center;padding:12px 28px 0;">
+      <a id="globalSearchLink" href="../search.html" style="font-family:'Nastaliq',serif;font-size:21px;line-height:1.9;color:#E7CC86;text-decoration:underline;text-underline-offset:4px;">تمام حصوں میں تلاش کریں</a>
+    </div>
+    <script>
+    /* عالمی تلاش کا لنک — موجودہ تلاش کا لفظ ساتھ لے جاتا ہے */
+    (function () {
+      var input = document.getElementById('searchInput');
+      var link = document.getElementById('globalSearchLink');
+      if (!input || !link) return;
+      function sync() { link.href = '../search.html?q=' + encodeURIComponent((input.value || '').trim()); }
+      input.addEventListener('input', sync);
+      sync();
+      /* سوانح حیات میں تلاش کا خانہ ریڈر کھلنے پر چھپ جاتا ہے — لنک بھی ساتھ چھپے */
+      var wrap = document.getElementById('searchWrap');
+      if (wrap && window.MutationObserver) {
+        var linkWrap = link.parentNode;
+        var syncHidden = function () { linkWrap.style.display = wrap.classList.contains('hidden') ? 'none' : ''; };
+        new MutationObserver(syncHidden).observe(wrap, { attributes: true, attributeFilter: ['class'] });
+        syncHidden();
+      }
+    })();
+    </script>
+
+    <div class="controls" id="controls">
+      <div class="chips" id="chips"></div>
+      <div class="sort-wrap">
+        <label for="sortSelect">ترتیب:</label>
+        <select id="sortSelect" aria-label="ترتیب">
+          <option value="newest">نئی پہلے</option>
+          <option value="oldest">پرانی پہلے</option>
+        </select>
+      </div>
+    </div>
+
+    <main class="list" id="list">
+      <div id="cards"></div>
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10,11 H38 A4,4 0 0 1 42,15 V29 A4,4 0 0 1 38,33 H25 L16,41 V33 H10 A4,4 0 0 1 6,29 V15 A4,4 0 0 1 10,11 Z"/><path d="M15,20 H33 M15,26 H27"/></svg></div>
+        <div class="empty-title" id="emptyTitle">ابھی کوئی تاثرات موجود نہیں</div>
+        <div class="empty-sub" id="emptySub">منظور شدہ تاثرات ملنے پر یہاں شامل کیے جائیں گے۔</div>
+      </div>
+
+      <section class="submit-box" id="submitBox">
+        <h2 class="submit-title">اپنی تاثرات بھیجیں</h2>
+        <form id="submitForm" novalidate>
+          <label for="fName">نام</label>
+          <input type="text" id="fName" placeholder="اپنا نام لکھیں" required>
+          <label for="fDesignation">تعارف / عہدہ (اختیاری)</label>
+          <input type="text" id="fDesignation" placeholder="مثلاً طالب علم، استاد">
+          <label for="fText">تاثرات</label>
+          <textarea id="fText" placeholder="اپنی تاثرات یہاں لکھیں…" required></textarea>
+          <button class="submit-btn" type="submit">بھیجیں</button>
+        </form>
+        <div class="submit-note">آپ کی تاثرات صرف ایڈمن کی منظوری کے بعد یہاں دکھائی جائیں گی۔</div>
+        <div class="submit-msg" id="submitMsg" role="status"></div>
+      </section>
+    </main>
+
+    <div class="footer">
+      <div class="rule"></div>
+      <div class="name">Meem Online Academy</div>
+    </div>
+
+  </div>
+
+<script>
+/* ============================================================
+   تاثرات کا ڈیٹا — شکل:
+   { id: 1,
+     name: "نام",
+     designation: "تعارف/عہدہ",
+     photo: "testimonials/p-01.jpg",        // اختیاری — نہ ہو تو سونے کا آئیکن دکھایا جاتا ہے
+     text: "تاثرات کا متن",
+     date: "6 دسمبر 2026",                  // یا ISO تاریخ "2026-12-06"
+     status: "published",                   // صرف "published" دکھایا جاتا ہے
+     approved: true }                       // صرف approved: true دکھایا جاتا ہے
+
+   صرف وہی تاثرات دکھائے جاتے ہیں جن کا status "published" ہو
+   اور approved true ہو — یہ فلٹر renderList() میں لگایا گیا ہے۔
+   کوئی جعلی تاثرات نہیں بنائے جاتے؛ فہرست خالی ہے تو نیچے والا
+   خالی پیغام خودبخود ظاہر ہوتا ہے۔
+   ============================================================ */
+let TESTIMONIALS = [];
+
+const listEl = document.getElementById('list');
+const cardsEl = document.getElementById('cards');
+const emptyState = document.getElementById('emptyState');
+const emptyTitle = document.getElementById('emptyTitle');
+const emptySub = document.getElementById('emptySub');
+const searchInput = document.getElementById('searchInput');
+const controlsEl = document.getElementById('controls');
+const chipsEl = document.getElementById('chips');
+const sortSelect = document.getElementById('sortSelect');
+const submitForm = document.getElementById('submitForm');
+const submitMsg = document.getElementById('submitMsg');
+
+let activeDesignation = 'all';
+let sortOrder = 'newest';
+
+function esc(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/* ---------- published + approved filter (never render anything else) ---------- */
+function publishedItems() {
+  return TESTIMONIALS.filter(it => it.status === 'published' && it.approved === true);
+}
+
+/* ---------- Urdu date parsing for sorting ("6 دسمبر 2026" or ISO) ---------- */
+const URDU_MONTHS = {
+  'جنوری': 0, 'فروری': 1, 'مارچ': 2, 'اپریل': 3, 'مئی': 4, 'جون': 5,
+  'جولائی': 6, 'اگست': 7, 'ستمبر': 8, 'اکتوبر': 9, 'نومبر': 10, 'دسمبر': 11
+};
+function parseDate(d) {
+  if (!d) return null;
+  const iso = Date.parse(d);
+  if (!isNaN(iso)) return iso;
+  const m = String(d).trim().match(/^(\d{1,2})\s+(\S+)\s+(\d{4})$/);
+  if (m && URDU_MONTHS[m[2]] !== undefined) {
+    return new Date(parseInt(m[3], 10), URDU_MONTHS[m[2]], parseInt(m[1], 10)).getTime();
+  }
+  return null;
+}
+function sortItems(items) {
+  const withIdx = items.map((it, i) => ({ it, i, t: parseDate(it.date) }));
+  withIdx.sort((a, b) => {
+    if (a.t !== null && b.t !== null && a.t !== b.t) return sortOrder === 'newest' ? b.t - a.t : a.t - b.t;
+    if (a.t !== null && b.t === null) return -1;
+    if (a.t === null && b.t !== null) return 1;
+    return a.i - b.i;
+  });
+  return withIdx.map(x => x.it);
+}
+
+/* ---------- designation chips (built dynamically from published data) ---------- */
+function renderChips() {
+  const designations = [];
+  publishedItems().forEach(it => {
+    const d = (it.designation || '').trim();
+    if (d && designations.indexOf(d) === -1) designations.push(d);
+  });
+  chipsEl.innerHTML = '';
+  const allChip = document.createElement('button');
+  allChip.type = 'button';
+  allChip.className = 'chip' + (activeDesignation === 'all' ? ' active' : '');
+  allChip.textContent = 'تمام';
+  allChip.addEventListener('click', () => { activeDesignation = 'all'; renderList(); });
+  chipsEl.appendChild(allChip);
+  designations.forEach(d => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip' + (activeDesignation === d ? ' active' : '');
+    chip.textContent = d;
+    chip.addEventListener('click', () => { activeDesignation = d; renderList(); });
+    chipsEl.appendChild(chip);
+  });
+}
+
+/* ---------- list rendering ---------- */
+function renderList() {
+  const q = (searchInput.value || '').trim();
+  let items = publishedItems();
+  const hasData = items.length > 0;
+  controlsEl.classList.toggle('visible', hasData);
+  if (hasData) renderChips();
+
+  items = items.filter(it =>
+    (activeDesignation === 'all' || (it.designation || '').trim() === activeDesignation) &&
+    (!q || it.name.includes(q) || (it.text || '').includes(q) || (it.designation || '').includes(q)));
+  items = sortItems(items);
+
+  cardsEl.innerHTML = '';
+  if (items.length === 0) {
+    emptyState.style.display = 'flex';
+    if (!hasData) {
+      emptyTitle.textContent = 'ابھی کوئی تاثرات موجود نہیں';
+      emptySub.textContent = 'منظور شدہ تاثرات ملنے پر یہاں شامل کیے جائیں گے۔';
+    } else {
+      emptyTitle.textContent = 'تلاش کے مطابق کچھ نہیں ملا';
+      emptySub.textContent = 'دوسرا لفظ آزمائیں۔';
+    }
+    return;
+  }
+  emptyState.style.display = 'none';
+  items.forEach(it => {
+    const card = document.createElement('article');
+    card.className = 't-card';
+    card.dataset.id = it.id;
+    const photoHtml = it.photo
+      ? '<img src="' + esc(it.photo) + '" alt="" onerror="this.parentNode.innerHTML=PERSON_SVG">'
+      : PERSON_SVG;
+    card.innerHTML =
+      '<div class="t-head">' +
+        '<div class="t-photo">' + photoHtml + '</div>' +
+        '<div class="t-who">' +
+          '<h3 class="t-name">' + esc(it.name) + '</h3>' +
+          (it.designation ? '<div class="t-designation">' + esc(it.designation) + '</div>' : '') +
+        '</div>' +
+      '</div>' +
+      '<p class="t-text">' + esc(it.text || '') + '</p>' +
+      (it.date ? '<div class="t-date">' + esc(it.date) + '</div>' : '');
+    cardsEl.appendChild(card);
+  });
+}
+
+/* gold person-icon placeholder — shown when no real photo exists; never a fabricated photo */
+const PERSON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4,20 C4,15 7.5,12.5 12,12.5 C16.5,12.5 20,15 20,20"/></svg>';
+
+searchInput.addEventListener('input', renderList);
+sortSelect.addEventListener('change', () => { sortOrder = sortSelect.value; renderList(); });
+
+/* ---------- submission form: honest behaviour, never fakes a success ---------- */
+submitForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = document.getElementById('fName').value.trim();
+  const designation = document.getElementById('fDesignation').value.trim();
+  const text = document.getElementById('fText').value.trim();
+  submitMsg.classList.remove('error');
+  if (!name || !text) {
+    submitMsg.textContent = 'براہ کرم اپنا نام اور تاثرات لکھیں۔';
+    submitMsg.classList.add('error');
+    return;
+  }
+  const base = window.MAKTABA_API_BASE;
+  if (!base) {
+    submitMsg.textContent = 'فی الحال تاثرات ایڈمن کے ذریعے شامل کیے جاتے ہیں — براہ کرم ایڈمن سے رابطہ کریں۔';
+    return;
+  }
+  submitMsg.textContent = 'بھیجا جا رہا ہے…';
+  try {
+    const res = await fetch(String(base).replace(/\/$/, '') + '/api/v1/testimonials/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, designation, text })
+    });
+    if (!res.ok) throw new Error('submit failed: ' + res.status);
+    submitMsg.textContent = 'آپ کی تاثرات موصول ہو گئیں — ایڈمن کی منظوری کے بعد یہاں دکھائی جائیں گی۔';
+    submitForm.reset();
+  } catch (err) {
+    submitMsg.textContent = 'تاثرات بھیجنے میں ناکامی — براہ کرم بعد میں دوبارہ کوشش کریں یا ایڈمن سے رابطہ کریں۔';
+    submitMsg.classList.add('error');
+  }
+  /* Submitted text is NEVER added to the visible list: it only appears
+     publicly after the admin approves it. */
+});
+
+/* ---------- integration hook: admin / backend replaces data and re-renders ---------- */
+window.MaktabaSection = {
+  section: 'testimonials',
+  setItems: function (items) {
+    TESTIMONIALS = Array.isArray(items) ? items.slice() : [];
+    activeDesignation = 'all';
+    renderList();
+  }
+};
+
+renderList();
+</script>
+<script src="../assets/js/api.js"></script>
+</body>
+</html>

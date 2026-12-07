@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="charcoal">#171717</color>
+    <color name="gold">#C9A653</color>
+    <color name="cream">#F4E4B8</color>
+    <style name="Theme.Maktabah" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/charcoal</item>
+        <item name="android:statusBarColor">@color/charcoal</item>
+        <item name="android:navigationBarColor">@color/charcoal</item>
+    </style>
+</resources>

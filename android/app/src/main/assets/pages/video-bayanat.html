@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ویڈیو بیانات — مکتبۃ الارشاد</title>
+<style>
+  @font-face {
+    font-family: 'Nastaliq';
+    src: url('../NotoNastaliqUrdu.ttf') format('truetype');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; max-width: 720px; margin: 0 auto; height: 1280px; overflow: hidden; }
+  body {
+    background: #171717 url('../smoke-bg.png') center / cover no-repeat;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #F8F5EC;
+    position: relative;
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 90% 55% at 50% 30%, rgba(201,166,83,0.08) 0%, rgba(23,23,23,0) 55%),
+                radial-gradient(ellipse 120% 100% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.4) 100%);
+  }
+  .page { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+
+  /* ===== top bar: back + title ===== */
+  .topbar {
+    display: flex; align-items: center;
+    padding: 34px 28px 0;
+  }
+  .back {
+    flex: 0 0 48px; width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid #C9A653; border-radius: 50%;
+    color: #E7CC86; font-size: 26px; text-decoration: none; line-height: 1;
+    background: rgba(23,23,23,0.6);
+  }
+  .page-title {
+    flex: 1; text-align: center;
+    font-family: 'Nastaliq', serif; font-size: 40px; line-height: 2;
+    background: linear-gradient(180deg, #F4E4B8 0%, #E7CC86 35%, #C9A653 68%, #A8843A 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin-left: 48px;
+  }
+  .title-icon { flex: 0 0 48px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+  .title-icon svg { width: 40px; height: 40px; }
+
+  /* ===== search ===== */
+  .search-wrap { padding: 22px 28px 0; }
+  .search-box {
+    display: flex; align-items: center; gap: 10px;
+    border: 1.5px solid #C9A653; border-radius: 999px;
+    background: rgba(23,23,23,0.72);
+    padding: 6px 18px;
+  }
+  .search-box svg { flex: 0 0 24px; width: 24px; height: 24px; }
+  .search-box input {
+    flex: 1; background: transparent; border: none; outline: none;
+    font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.9;
+    color: #F8F5EC; padding: 0;
+  }
+  .search-box input::placeholder { color: rgba(248,245,236,0.45); }
+
+  /* ===== video player area ===== */
+  .player-wrap { padding: 18px 28px 0; }
+  .player-wrap.hidden { display: none; }
+  .player-title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .player-title {
+    flex: 1; min-width: 0;
+    font-family: 'Nastaliq', serif; font-size: 25px; line-height: 1.9;
+    color: #F4E4B8;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .player-close {
+    flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: transparent; color: #E7CC86;
+    cursor: pointer; font-size: 18px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .video-box {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    background: #000; border: 1.5px solid #C9A653; border-radius: 16px; overflow: hidden;
+  }
+  .video-box video { width: 100%; height: 100%; display: block; object-fit: contain; background: #000; }
+  .player-error {
+    font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.9;
+    color: #d98a7a; text-align: center; margin-top: 8px;
+  }
+  .player-error.hidden { display: none; }
+  .player-controls {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(16,13,6,0.96);
+    border: 1.5px solid #C9A653; border-radius: 14px;
+    padding: 10px 14px; margin-top: 10px;
+  }
+  .player-btn {
+    flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: transparent; color: #E7CC86;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-family: Georgia, serif; font-size: 15px;
+  }
+  .player-btn.main { flex-basis: 56px; width: 56px; height: 56px; background: rgba(201,166,83,0.18); }
+  .player-btn svg { width: 24px; height: 24px; }
+  .player-btn:disabled { opacity: 0.4; cursor: default; }
+  .player-time { font-family: Georgia, serif; font-size: 15px; color: #E7CC86; min-width: 44px; text-align: center; direction: ltr; }
+  .seek { flex: 1; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px;
+    background: rgba(201,166,83,0.3); outline: none; direction: ltr; min-width: 0; }
+  .seek::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%;
+    background: #E7CC86; border: 2px solid #C9A653; cursor: pointer;
+  }
+  .seek::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #E7CC86; border: 2px solid #C9A653; cursor: pointer; }
+  .vol { flex: 0 0 76px; width: 76px; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px;
+    background: rgba(201,166,83,0.3); outline: none; direction: ltr; }
+  .vol::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%;
+    background: #E7CC86; border: 2px solid #C9A653; cursor: pointer;
+  }
+  .vol::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #E7CC86; border: 2px solid #C9A653; cursor: pointer; }
+
+  /* ===== list (scrolls) ===== */
+  .list { flex: 1; overflow-y: auto; padding: 22px 28px 16px; scrollbar-width: thin; scrollbar-color: #C9A653 transparent; }
+  .list::-webkit-scrollbar { width: 5px; }
+  .list::-webkit-scrollbar-thumb { background: #C9A653; border-radius: 3px; }
+  .list::-webkit-scrollbar-track { background: transparent; }
+
+  /* ===== empty state ===== */
+  .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 70px 20px 0; }
+  .empty-icon {
+    width: 110px; height: 110px; border: 1.5px solid #C9A653; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(201,166,83,0.08);
+  }
+  .empty-icon svg { width: 58px; height: 58px; }
+  .empty-title { font-family: 'Nastaliq', serif; font-size: 30px; line-height: 2.1; color: #F4E4B8; margin-top: 30px; }
+  .empty-sub { font-family: 'Nastaliq', serif; font-size: 22px; line-height: 2; color: rgba(248,245,236,0.6); margin-top: 8px; }
+
+  /* ===== video card ===== */
+  .video-card {
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    padding: 16px 18px; margin-bottom: 18px; overflow: hidden;
+  }
+  .video-card.playing { border-color: #E7CC86; box-shadow: 0 0 0 1px #E7CC86, 0 0 22px rgba(201,166,83,0.25); }
+  .thumb {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    border: 1.5px solid #C9A653; border-radius: 12px; overflow: hidden;
+    background: rgba(201,166,83,0.08);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .thumb-play {
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: rgba(23,23,23,0.55);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .thumb .thumb-play svg { width: 30px; height: 30px; }
+  .thumb.has-poster .thumb-play { position: absolute; inset: 0; margin: auto; }
+  .card-title { font-family: 'Nastaliq', serif; font-size: 28px; line-height: 1.9; color: #F4E4B8; margin-top: 12px; }
+  .card-desc { font-family: 'Nastaliq', serif; font-size: 21px; line-height: 2; color: rgba(248,245,236,0.8); margin-top: 2px; }
+  .card-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; }
+  .card-meta span { font-family: Georgia, serif; font-size: 15px; letter-spacing: 0.5px; color: #E7CC86; opacity: 0.9; }
+  .card-meta .topic {
+    font-family: 'Nastaliq', serif; font-size: 18px; line-height: 1.8;
+    border: 1px solid rgba(201,166,83,0.6); border-radius: 999px; padding: 0 12px;
+  }
+  .card-actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .card-btn {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1.5px solid #C9A653; border-radius: 999px; background: rgba(201,166,83,0.14);
+    color: #E7CC86; cursor: pointer; padding: 10px 0;
+    font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.6;
+  }
+  .card-btn.ghost { background: transparent; }
+  .card-btn svg { width: 20px; height: 20px; }
+  .card-btn.downloading { font-family: Georgia, serif; font-size: 15px; }
+  .card-error { font-family: 'Nastaliq', serif; font-size: 20px; line-height: 1.9; color: #d98a7a; margin-top: 8px; }
+
+  /* ===== download manager ===== */
+  .dl-manager {
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    margin: 0 28px 14px; padding: 12px 18px 14px;
+  }
+  .dl-manager.hidden { display: none; }
+  .dl-head { display: flex; align-items: center; justify-content: space-between; }
+  .dl-title { font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.8; color: #F4E4B8; }
+  .dl-clear { background: transparent; border: none; color: #E7CC86; font-size: 20px; cursor: pointer; line-height: 1; }
+  .dl-entry { margin-top: 10px; }
+  .dl-row { display: flex; align-items: center; gap: 10px; }
+  .dl-name { flex: 1; min-width: 0; font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.8; color: #F8F5EC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dl-pct { font-family: Georgia, serif; font-size: 15px; color: #E7CC86; min-width: 48px; text-align: left; direction: ltr; }
+  .dl-status { font-family: Georgia, serif; font-size: 14px; color: rgba(248,245,236,0.65); white-space: nowrap; }
+  .dl-bar { height: 5px; border-radius: 3px; background: rgba(201,166,83,0.25); margin-top: 6px; overflow: hidden; }
+  .dl-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #C9A653, #E7CC86); border-radius: 3px; transition: width 0.2s linear; }
+  .dl-entry.failed .dl-fill { background: #b0604a; }
+  .dl-btn {
+    flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: transparent; color: #E7CC86;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1;
+  }
+
+  /* ===== footer line ===== */
+  .footer { text-align: center; padding: 6px 0 10px; }
+  .footer .rule { width: 64px; height: 1px; background: #C9A653; margin: 0 auto 10px; opacity: 0.8; }
+  .footer .name { font-family: Georgia, serif; font-size: 18px; letter-spacing: 5px; color: #E7CC86; text-transform: uppercase; }
+
+  @media (max-width: 480px) {
+    .topbar { padding: 24px 16px 0; }
+    .back { flex-basis: 42px; width: 42px; height: 42px; font-size: 22px; }
+    .page-title { font-size: 30px; margin-left: 42px; }
+    .title-icon { flex-basis: 42px; width: 42px; height: 42px; }
+    .title-icon svg { width: 32px; height: 32px; }
+    .search-wrap { padding: 16px 16px 0; }
+    .search-box input { font-size: 20px; }
+    .player-wrap { padding: 14px 16px 0; }
+    .player-title { font-size: 20px; }
+    .player-btn { flex-basis: 40px; width: 40px; height: 40px; }
+    .player-btn.main { flex-basis: 52px; width: 52px; height: 52px; }
+    .player-time { font-size: 13px; min-width: 38px; }
+    .vol { flex-basis: 56px; width: 56px; }
+    .list { padding: 16px 16px 12px; }
+    .empty-title { font-size: 24px; }
+    .empty-sub { font-size: 19px; }
+    .empty-icon { width: 88px; height: 88px; }
+    .empty-icon svg { width: 46px; height: 46px; }
+    .card-title { font-size: 24px; }
+    .card-desc { font-size: 19px; }
+    .dl-title { font-size: 20px; }
+    .dl-name { font-size: 19px; }
+    .dl-manager { margin: 0 16px 12px; }
+    .footer .name { font-size: 15px; letter-spacing: 4px; }
+  }
+</style>
+</head>
+<body>
+  <div class="vignette"></div>
+  <div class="page">
+
+    <div class="topbar">
+      <a class="back" href="../home.html">&#8594;</a>
+      <div class="page-title">ویڈیو بیانات</div>
+      <div class="title-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="11" width="34" height="26" rx="7"/><path d="M21,18.5 L31,24 L21,29.5 Z" fill="#C9A653" stroke="none"/></svg></div>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5,16.5 L21,21"/></svg>
+        <input id="searchInput" type="search" placeholder="عنوان یا موضوع تلاش کریں…" aria-label="تلاش">
+      </div>
+    </div>
+
+    <div class="global-search-link" style="text-align:center;padding:12px 28px 0;">
+      <a id="globalSearchLink" href="../search.html" style="font-family:'Nastaliq',serif;font-size:21px;line-height:1.9;color:#E7CC86;text-decoration:underline;text-underline-offset:4px;">تمام حصوں میں تلاش کریں</a>
+    </div>
+    <script>
+    /* عالمی تلاش کا لنک — موجودہ تلاش کا لفظ ساتھ لے جاتا ہے */
+    (function () {
+      var input = document.getElementById('searchInput');
+      var link = document.getElementById('globalSearchLink');
+      if (!input || !link) return;
+      function sync() { link.href = '../search.html?q=' + encodeURIComponent((input.value || '').trim()); }
+      input.addEventListener('input', sync);
+      sync();
+      /* سوانح حیات میں تلاش کا خانہ ریڈر کھلنے پر چھپ جاتا ہے — لنک بھی ساتھ چھپے */
+      var wrap = document.getElementById('searchWrap');
+      if (wrap && window.MutationObserver) {
+        var linkWrap = link.parentNode;
+        var syncHidden = function () { linkWrap.style.display = wrap.classList.contains('hidden') ? 'none' : ''; };
+        new MutationObserver(syncHidden).observe(wrap, { attributes: true, attributeFilter: ['class'] });
+        syncHidden();
+      }
+    })();
+    </script>
+
+    <div class="player-wrap hidden" id="playerWrap">
+      <div class="player-title-row">
+        <div class="player-title" id="playerTitle">کوئی ویڈیو منتخب نہیں</div>
+        <button class="player-close" id="btnClosePlayer" title="بند کریں">✕</button>
+      </div>
+      <div class="video-box" id="videoBox">
+        <video id="videoEl" preload="metadata" playsinline></video>
+      </div>
+      <div class="player-error hidden" id="playerError">یہ ویڈیو نہیں چل سکی — فائل چیک کریں</div>
+      <div class="player-controls">
+        <button class="player-btn main" id="btnPlay" title="چلائیں / روکیں">
+          <svg id="iconPlay" viewBox="0 0 24 24" fill="#E7CC86"><path d="M8,5 L19,12 L8,19 Z"/></svg>
+          <svg id="iconPause" viewBox="0 0 24 24" fill="#E7CC86" style="display:none"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <span class="player-time" id="curTime">0:00</span>
+        <input type="range" class="seek" id="seek" min="0" max="100" value="0" step="0.1" dir="ltr">
+        <span class="player-time" id="totTime">0:00</span>
+        <button class="player-btn" id="btnMute" title="آواز بند / کھولیں">
+          <svg id="iconVol" viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11,5 L6,9 L2,9 L2,15 L6,15 L11,19 Z" fill="#E7CC86" stroke="none"/><path d="M15.5,8.5 C17,10 17,14 15.5,15.5"/><path d="M18.5,5.5 C21,8 21,16 18.5,18.5"/></svg>
+          <svg id="iconMute" viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M11,5 L6,9 L2,9 L2,15 L6,15 L11,19 Z" fill="#E7CC86" stroke="none"/><path d="M16,9 L22,15"/><path d="M22,9 L16,15"/></svg>
+        </button>
+        <input type="range" class="vol" id="vol" min="0" max="1" value="1" step="0.05" dir="ltr" title="آواز">
+        <button class="player-btn" id="btnFull" title="پوری اسکرین">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4,9 L4,4 L9,4"/><path d="M15,4 L20,4 L20,9"/><path d="M4,15 L4,20 L9,20"/><path d="M15,20 L20,20 L20,15"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <main class="list" id="list">
+      <div id="cards"></div>
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="11" width="34" height="26" rx="7"/><path d="M21,18.5 L31,24 L21,29.5 Z" fill="#C9A653" stroke="none"/></svg></div>
+        <div class="empty-title" id="emptyTitle">ابھی کوئی ویڈیو بیان موجود نہیں</div>
+        <div class="empty-sub" id="emptySub">ویڈیو فائلز ملنے پر یہاں بیانات شامل کیے جائیں گے۔</div>
+      </div>
+    </main>
+
+    <div class="dl-manager hidden" id="dlManager">
+      <div class="dl-head">
+        <div class="dl-title">ڈاؤن لوڈز</div>
+        <button class="dl-clear" id="dlClear" title="صاف کریں">✕</button>
+      </div>
+      <a class="dl-all-link" href="../downloads.html" style="display:block;font-family:'Nastaliq',serif;font-size:20px;line-height:1.9;color:#E7CC86;text-decoration:underline;text-underline-offset:4px;">تمام ڈاؤن لوڈز دیکھیں</a>
+      <div id="dlEntries"></div>
+    </div>
+
+    <div class="footer">
+      <div class="rule"></div>
+      <div class="name">Meem Online Academy</div>
+    </div>
+
+  </div>
+
+<script src="../assets/js/downloads-store.js"></script>
+<script>
+/* ============================================================
+   اصل ویڈیو ڈیٹا — یہاں شامل کریں
+   جب ویڈیو فائلز مل جائیں تو ہر بیان اس فہرست میں اس طرح لکھیں:
+   { id: 1,
+     title: "بیان کا عنوان",
+     description: "بیان کی مکمل تفصیل",
+     duration: "12:45",
+     date: "6 دسمبر 2026",
+     topic: "موضوع",
+     src: "video/bayan-01.mp4",
+     poster: "video/thumb-01.jpg" }
+   صرف MP4 ویڈیو استعمال ہوتی ہے۔ poster نہ ہو تو سادہ پلے آئکن
+   دکھایا جاتا ہے — کوئی جعلی تھمب نیل نہیں بنایا جاتا۔
+   فائل خالی ہے تو نیچے والا خالی پیغام خودبخود ظاہر ہوتا ہے —
+   کوئی جعلی مواد نہیں بنایا جاتا۔
+   نوٹ: ویڈیو میں سیک (seek) کے لیے Range سپورٹ والا ہوسٹ ضروری
+   ہے (جیسے GitHub Pages) — سادہ اسٹیٹک سرور پر سیک کام نہیں کرے گا۔
+   ============================================================ */
+const VIDEO_ITEMS = [];
+
+const videoEl = document.getElementById('videoEl');
+const videoBox = document.getElementById('videoBox');
+const playerWrap = document.getElementById('playerWrap');
+const playerTitle = document.getElementById('playerTitle');
+const playerError = document.getElementById('playerError');
+const btnPlay = document.getElementById('btnPlay');
+const btnClosePlayer = document.getElementById('btnClosePlayer');
+const btnMute = document.getElementById('btnMute');
+const btnFull = document.getElementById('btnFull');
+const iconPlay = document.getElementById('iconPlay');
+const iconPause = document.getElementById('iconPause');
+const iconVol = document.getElementById('iconVol');
+const iconMute = document.getElementById('iconMute');
+const seek = document.getElementById('seek');
+const vol = document.getElementById('vol');
+const curTime = document.getElementById('curTime');
+const totTime = document.getElementById('totTime');
+const listEl = document.getElementById('list');
+const cardsEl = document.getElementById('cards');
+const emptyState = document.getElementById('emptyState');
+const emptyTitle = document.getElementById('emptyTitle');
+const emptySub = document.getElementById('emptySub');
+const searchInput = document.getElementById('searchInput');
+
+let currentId = null;
+let failedId = null;
+let dragging = false;
+let currentQuery = '';
+
+function fmtTime(s) {
+  if (!isFinite(s) || s == null) return '0:00';
+  s = Math.max(0, Math.floor(s));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function esc(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function storeRecord(it, status) {
+  if (window.MaktabaDownloads) window.MaktabaDownloads.record('video', it, status);
+}
+function storeUpdate(id, patch) {
+  if (window.MaktabaDownloads) window.MaktabaDownloads.update('video', id, patch);
+}
+
+/* ---------- list rendering ---------- */
+function renderList(query) {
+  currentQuery = query || '';
+  const q = currentQuery.trim();
+  const items = VIDEO_ITEMS.filter(it =>
+    !q || it.title.includes(q) || (it.description || '').includes(q) || (it.topic || '').includes(q));
+  cardsEl.innerHTML = '';
+  if (items.length === 0) {
+    emptyState.style.display = 'flex';
+    if (VIDEO_ITEMS.length === 0) {
+      emptyTitle.textContent = 'ابھی کوئی ویڈیو بیان موجود نہیں';
+      emptySub.textContent = 'ویڈیو فائلز ملنے پر یہاں بیانات شامل کیے جائیں گے۔';
+    } else {
+      emptyTitle.textContent = 'تلاش کے مطابق کچھ نہیں ملا';
+      emptySub.textContent = 'دوسرا لفظ آزمائیں۔';
+    }
+    return;
+  }
+  emptyState.style.display = 'none';
+  items.forEach(it => {
+    const card = document.createElement('article');
+    card.className = 'video-card' + (it.id === currentId ? ' playing' : '');
+    card.dataset.id = it.id;
+    const playIcon = '<svg viewBox="0 0 24 24" fill="#E7CC86"><path d="M8,5 L19,12 L8,19 Z"/></svg>';
+    card.innerHTML =
+      '<div class="thumb' + (it.poster ? ' has-poster' : '') + '" role="button" aria-label="چلائیں">' +
+        (it.poster ? '<img src="' + esc(it.poster) + '" alt="" loading="lazy">' : '') +
+        '<span class="thumb-play">' + playIcon + '</span>' +
+      '</div>' +
+      '<h3 class="card-title">' + esc(it.title) + '</h3>' +
+      (it.description ? '<p class="card-desc">' + esc(it.description) + '</p>' : '') +
+      '<div class="card-meta">' +
+        (it.duration ? '<span>⏱ ' + esc(it.duration) + '</span>' : '') +
+        (it.date ? '<span>' + esc(it.date) + '</span>' : '') +
+        (it.topic ? '<span class="topic">' + esc(it.topic) + '</span>' : '') +
+      '</div>' +
+      '<div class="card-actions">' +
+        '<button class="card-btn btn-play">▶ چلائیں</button>' +
+        '<button class="card-btn ghost btn-dl">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12,3 L12,15"/><path d="M6,11 L12,17 L18,11"/><path d="M4,21 L20,21"/></svg> ڈاؤن لوڈ' +
+        '</button>' +
+        '<button class="card-btn ghost btn-share">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6,13.5 L15.4,17.5"/><path d="M15.4,6.5 L8.6,10.5"/></svg> شیئر' +
+        '</button>' +
+      '</div>' +
+      (it.id === failedId ? '<div class="card-error">یہ ویڈیو نہیں چل سکی — فائل چیک کریں</div>' : '');
+    card.querySelector('.thumb').addEventListener('click', () => toggleItem(it));
+    card.querySelector('.btn-play').addEventListener('click', () => toggleItem(it));
+    card.querySelector('.btn-dl').addEventListener('click', e => downloadItem(it, e.currentTarget));
+    card.querySelector('.btn-share').addEventListener('click', () => shareItem(it));
+    cardsEl.appendChild(card);
+  });
+}
+
+/* ---------- share ---------- */
+async function shareItem(it) {
+  const text = it.title + (it.description ? ' — ' + it.description : '');
+  const url = it.src || location.href;
+  if (navigator.share) {
+    try { await navigator.share({ title: it.title, text: text, url: url }); } catch (e) { /* user cancelled */ }
+  } else if (navigator.clipboard) {
+    try { await navigator.clipboard.writeText(text + ' ' + url); } catch (e) { /* clipboard blocked */ }
+  }
+}
+
+/* ---------- player ---------- */
+function setPlayIcon(playing) {
+  iconPlay.style.display = playing ? 'none' : '';
+  iconPause.style.display = playing ? '' : 'none';
+}
+
+function loadItem(it) {
+  currentId = it.id;
+  failedId = null;
+  playerError.classList.add('hidden');
+  videoEl.src = it.src;
+  playerTitle.textContent = it.title;
+  playerWrap.classList.remove('hidden');
+  totTime.textContent = it.duration || '0:00';
+  curTime.textContent = '0:00';
+  seek.value = 0;
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: it.title, artist: 'مکتبۃ الارشاد', album: 'ویڈیو بیانات'
+    });
+    navigator.mediaSession.setActionHandler('play', () => videoEl.play());
+    navigator.mediaSession.setActionHandler('pause', () => videoEl.pause());
+    navigator.mediaSession.setActionHandler('seekto', d => { if (d.seekTime != null) videoEl.currentTime = d.seekTime; });
+  }
+  renderList(searchInput.value);
+}
+
+function toggleItem(it) {
+  if (currentId === it.id) {
+    videoEl.paused ? videoEl.play() : videoEl.pause();
+  } else {
+    loadItem(it);
+    videoEl.play();
+  }
+}
+
+btnPlay.addEventListener('click', () => {
+  if (!currentId) return;
+  videoEl.paused ? videoEl.play() : videoEl.pause();
+});
+btnClosePlayer.addEventListener('click', () => {
+  videoEl.pause();
+  playerWrap.classList.add('hidden');
+  currentId = null;
+  renderList(searchInput.value);
+});
+btnMute.addEventListener('click', () => {
+  videoEl.muted = !videoEl.muted;
+  iconVol.style.display = videoEl.muted ? 'none' : '';
+  iconMute.style.display = videoEl.muted ? '' : 'none';
+});
+vol.addEventListener('input', () => {
+  videoEl.volume = parseFloat(vol.value);
+  videoEl.muted = false;
+  iconVol.style.display = '';
+  iconMute.style.display = 'none';
+});
+btnFull.addEventListener('click', () => {
+  if (document.fullscreenElement) {
+    document.exitFullscreen();
+  } else if (playerWrap.requestFullscreen) {
+    /* fullscreen the whole player (video + custom controls) so the
+       controls stay visible and the button can toggle fullscreen off */
+    playerWrap.requestFullscreen();
+  } else if (videoEl.webkitEnterFullscreen) {
+    videoEl.webkitEnterFullscreen();
+  }
+});
+
+seek.addEventListener('input', () => { dragging = true; curTime.textContent = fmtTime(seek.value); });
+seek.addEventListener('change', () => { videoEl.currentTime = parseFloat(seek.value); dragging = false; });
+
+videoEl.addEventListener('loadedmetadata', () => {
+  seek.max = videoEl.duration || 100;
+  totTime.textContent = fmtTime(videoEl.duration);
+});
+videoEl.addEventListener('timeupdate', () => {
+  if (!dragging) seek.value = videoEl.currentTime;
+  curTime.textContent = fmtTime(videoEl.currentTime);
+});
+videoEl.addEventListener('play', () => { setPlayIcon(true); renderList(searchInput.value); });
+videoEl.addEventListener('pause', () => { setPlayIcon(false); renderList(searchInput.value); });
+videoEl.addEventListener('ended', () => { setPlayIcon(false); });
+
+/* ---------- download manager ---------- */
+const dlManager = document.getElementById('dlManager');
+const dlEntries = document.getElementById('dlEntries');
+const dlClear = document.getElementById('dlClear');
+const downloads = new Map(); /* id -> { it, status, received, total, controller, blobUrl, viaBrowser } */
+
+function showManager() { dlManager.classList.remove('hidden'); }
+function hideManagerIfEmpty() { if (downloads.size === 0) dlManager.classList.add('hidden'); }
+
+function renderDlEntry(id) {
+  const d = downloads.get(id);
+  if (!d) return;
+  let el = dlEntries.querySelector('[data-dl="' + id + '"]');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'dl-entry';
+    el.dataset.dl = id;
+    el.innerHTML =
+      '<div class="dl-row">' +
+        '<div class="dl-name">' + esc(d.it.title) + '</div>' +
+        '<span class="dl-pct">0٪</span>' +
+        '<span class="dl-status">جاری ہے…</span>' +
+        '<button class="dl-btn" title="منسوخ کریں">✕</button>' +
+      '</div>' +
+      '<div class="dl-bar"><div class="dl-fill"></div></div>';
+    dlEntries.appendChild(el);
+  }
+  const pct = d.total ? Math.round(d.received / d.total * 100) : 0;
+  const fill = el.querySelector('.dl-fill');
+  const pctEl = el.querySelector('.dl-pct');
+  const statusEl = el.querySelector('.dl-status');
+  const btn = el.querySelector('.dl-btn');
+  if (d.status === 'downloading') {
+    fill.style.width = (d.total ? pct : 0) + '%';
+    pctEl.textContent = d.total ? pct + '٪' : '…';
+    statusEl.textContent = 'جاری ہے…';
+    btn.textContent = '✕';
+    btn.title = 'منسوخ کریں';
+    btn.onclick = () => cancelDownload(id);
+  } else if (d.status === 'done') {
+    fill.style.width = '100%';
+    pctEl.textContent = '100٪';
+    statusEl.textContent = d.viaBrowser ? 'براؤزر سے محفوظ ہو رہا ہے' : 'مکمل';
+    el.classList.remove('failed');
+    if (d.blobUrl) {
+      btn.textContent = '▶';
+      btn.title = 'ڈاؤن لوڈ شدہ ویڈیو چلائیں';
+      btn.onclick = () => playDownloaded(d);
+    } else {
+      btn.textContent = '✕';
+      btn.title = 'ہٹائیں';
+      btn.onclick = () => { downloads.delete(id); storeUpdate(id, { status: 'done' }); el.remove(); hideManagerIfEmpty(); };
+    }
+  } else if (d.status === 'failed') {
+    el.classList.add('failed');
+    statusEl.textContent = 'ناکام — دوبارہ کوشش کریں';
+    btn.textContent = '↻';
+    btn.title = 'دوبارہ کوشش کریں';
+    btn.onclick = () => { downloads.delete(id); el.remove(); hideManagerIfEmpty(); downloadItem(d.it, null); };
+  }
+}
+
+function playDownloaded(d) {
+  if (!d.blobUrl) return;
+  currentId = d.it.id;
+  failedId = null;
+  playerError.classList.add('hidden');
+  videoEl.src = d.blobUrl;
+  playerTitle.textContent = d.it.title;
+  playerWrap.classList.remove('hidden');
+  totTime.textContent = d.it.duration || '0:00';
+  curTime.textContent = '0:00';
+  seek.value = 0;
+  videoEl.play();
+  renderList(searchInput.value);
+}
+
+function cancelDownload(id) {
+  const d = downloads.get(id);
+  if (d && d.controller) d.controller.abort();
+}
+
+dlClear.addEventListener('click', () => {
+  for (const [id, d] of [...downloads]) {
+    if (d.status !== 'downloading') {
+      downloads.delete(id);
+      if (window.MaktabaDownloads) window.MaktabaDownloads.remove('video', id);
+      const el = dlEntries.querySelector('[data-dl="' + id + '"]');
+      if (el) el.remove();
+    }
+  }
+  hideManagerIfEmpty();
+});
+
+async function downloadItem(it, btn) {
+  const existing = downloads.get(it.id);
+  if (existing && existing.status === 'downloading') return;
+  if (existing && existing.status === 'done' && existing.blobUrl) {
+    const a = document.createElement('a');
+    a.href = existing.blobUrl;
+    a.download = (it.title || 'bayan') + '.mp4';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return;
+  }
+  const original = btn ? btn.innerHTML : '';
+  const controller = new AbortController();
+  downloads.set(it.id, { it, status: 'downloading', received: 0, total: 0, controller, blobUrl: null });
+  storeRecord(it, 'downloading');
+  showManager();
+  renderDlEntry(it.id);
+  const setBtn = t => { if (btn) { btn.classList.add('downloading'); btn.innerHTML = esc(t); } };
+  try {
+    const res = await fetch(it.src, { signal: controller.signal });
+    if (!res.ok) throw new Error('fetch failed');
+    const total = parseInt(res.headers.get('content-length') || '0', 10);
+    const d = downloads.get(it.id);
+    d.total = total;
+    storeUpdate(it.id, { progress: 0, size: total || null });
+    const reader = res.body.getReader();
+    const chunks = [];
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      d.received += value.length;
+      setBtn(total ? Math.round(d.received / total * 100) + '٪' : '…');
+      renderDlEntry(it.id);
+      if (total) storeUpdate(it.id, { progress: Math.round(d.received / total * 100) });
+    }
+    const blob = new Blob(chunks, { type: 'video/mp4' });
+    d.blobUrl = URL.createObjectURL(blob);
+    d.status = 'done';
+    storeUpdate(it.id, { status: 'done', progress: 100 });
+    renderDlEntry(it.id);
+    const a = document.createElement('a');
+    a.href = d.blobUrl;
+    a.download = (it.title || 'bayan') + '.mp4';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (e) {
+    const d = downloads.get(it.id);
+    if (e && e.name === 'AbortError') {
+      downloads.delete(it.id);
+      if (window.MaktabaDownloads) window.MaktabaDownloads.remove('video', it.id);
+      const el = dlEntries.querySelector('[data-dl="' + it.id + '"]');
+      if (el) el.remove();
+      hideManagerIfEmpty();
+    } else if (d) {
+      /* fetch is blocked for local file:// previews; a raw anchor click can
+         navigate away there, so the direct link is only used for http(s) URLs.
+         On a hosted site fetch works and this fallback is rarely needed. */
+      if (/^(https?:|blob:)/i.test(it.src)) {
+        const a = document.createElement('a');
+        a.href = it.src;
+        a.download = (it.title || 'bayan') + '.mp4';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        d.status = 'done';
+        d.viaBrowser = true;
+        d.total = Math.max(d.received, 1);
+        d.received = d.total;
+        storeUpdate(it.id, { status: 'done', progress: 100 });
+        renderDlEntry(it.id);
+      } else {
+        d.status = 'failed';
+        storeUpdate(it.id, { status: 'failed' });
+        renderDlEntry(it.id);
+      }
+    }
+  }
+  if (btn) { btn.classList.remove('downloading'); btn.innerHTML = original; }
+}
+
+/* ---------- playback errors: honest message, no silent failure ---------- */
+videoEl.addEventListener('error', () => {
+  setPlayIcon(false);
+  playerError.classList.remove('hidden');
+  playerTitle.textContent = 'یہ ویڈیو نہیں چل سکی — فائل چیک کریں';
+  failedId = currentId;
+  renderList(searchInput.value);
+});
+
+/* ---------- search ---------- */
+searchInput.addEventListener('input', () => renderList(searchInput.value));
+
+/* ---------- integration hook: later backend client can inject API data ---------- */
+window.MaktabaSection = {
+  section: 'video',
+  setItems: function (items) {
+    VIDEO_ITEMS.length = 0;
+    VIDEO_ITEMS.push.apply(VIDEO_ITEMS, items);
+    renderList(currentQuery);
+  }
+};
+
+renderList('');
+</script>
+<script src="../assets/js/api.js"></script>
+</body>
+</html>

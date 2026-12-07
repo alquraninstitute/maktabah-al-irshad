@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>آڈیو بیانات — مکتبۃ الارشاد</title>
+<style>
+  @font-face {
+    font-family: 'Nastaliq';
+    src: url('../NotoNastaliqUrdu.ttf') format('truetype');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; max-width: 720px; margin: 0 auto; height: 1280px; overflow: hidden; }
+  body {
+    background: #171717 url('../smoke-bg.png') center / cover no-repeat;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #F8F5EC;
+    position: relative;
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 90% 55% at 50% 30%, rgba(201,166,83,0.08) 0%, rgba(23,23,23,0) 55%),
+                radial-gradient(ellipse 120% 100% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.4) 100%);
+  }
+  .page { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+
+  /* ===== top bar: back + title ===== */
+  .topbar {
+    display: flex; align-items: center;
+    padding: 34px 28px 0;
+  }
+  .back {
+    flex: 0 0 48px; width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid #C9A653; border-radius: 50%;
+    color: #E7CC86; font-size: 26px; text-decoration: none; line-height: 1;
+    background: rgba(23,23,23,0.6);
+  }
+  .page-title {
+    flex: 1; text-align: center;
+    font-family: 'Nastaliq', serif; font-size: 40px; line-height: 2;
+    background: linear-gradient(180deg, #F4E4B8 0%, #E7CC86 35%, #C9A653 68%, #A8843A 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin-left: 48px;
+  }
+  .title-icon { flex: 0 0 48px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+  .title-icon svg { width: 40px; height: 40px; }
+
+  /* ===== search ===== */
+  .search-wrap { padding: 22px 28px 0; }
+  .search-box {
+    display: flex; align-items: center; gap: 10px;
+    border: 1.5px solid #C9A653; border-radius: 999px;
+    background: rgba(23,23,23,0.72);
+    padding: 6px 18px;
+  }
+  .search-box svg { flex: 0 0 24px; width: 24px; height: 24px; }
+  .search-box input {
+    flex: 1; background: transparent; border: none; outline: none;
+    font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.9;
+    color: #F8F5EC; padding: 0;
+  }
+  .search-box input::placeholder { color: rgba(248,245,236,0.45); }
+
+  /* ===== list (scrolls) ===== */
+  .list { flex: 1; overflow-y: auto; padding: 22px 28px 16px; scrollbar-width: thin; scrollbar-color: #C9A653 transparent; }
+  .list::-webkit-scrollbar { width: 5px; }
+  .list::-webkit-scrollbar-thumb { background: #C9A653; border-radius: 3px; }
+  .list::-webkit-scrollbar-track { background: transparent; }
+
+  /* ===== empty state ===== */
+  .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 70px 20px 0; }
+  .empty-icon {
+    width: 110px; height: 110px; border: 1.5px solid #C9A653; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(201,166,83,0.08);
+  }
+  .empty-icon svg { width: 58px; height: 58px; }
+  .empty-title { font-family: 'Nastaliq', serif; font-size: 30px; line-height: 2.1; color: #F4E4B8; margin-top: 30px; }
+  .empty-sub { font-family: 'Nastaliq', serif; font-size: 22px; line-height: 2; color: rgba(248,245,236,0.6); margin-top: 8px; }
+
+  /* ===== audio card ===== */
+  .audio-card {
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    padding: 18px 20px 16px; margin-bottom: 18px;
+  }
+  .audio-card.playing { border-color: #E7CC86; box-shadow: 0 0 0 1px #E7CC86, 0 0 22px rgba(201,166,83,0.25); }
+  .card-top { display: flex; align-items: flex-start; gap: 16px; }
+  .card-play {
+    flex: 0 0 58px; width: 58px; height: 58px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: rgba(201,166,83,0.14);
+    color: #E7CC86; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-play svg { width: 26px; height: 26px; }
+  .card-main { flex: 1; min-width: 0; }
+  .card-title { font-family: 'Nastaliq', serif; font-size: 28px; line-height: 1.9; color: #F4E4B8; }
+  .card-desc { font-family: 'Nastaliq', serif; font-size: 21px; line-height: 2; color: rgba(248,245,236,0.8); margin-top: 2px; }
+  .card-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; }
+  .card-meta span { font-family: Georgia, serif; font-size: 15px; letter-spacing: 0.5px; color: #E7CC86; opacity: 0.9; }
+  .card-meta .topic {
+    font-family: 'Nastaliq', serif; font-size: 18px; line-height: 1.8;
+    border: 1px solid rgba(201,166,83,0.6); border-radius: 999px; padding: 0 12px;
+  }
+  .card-dl {
+    flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: transparent;
+    color: #E7CC86; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-dl svg { width: 22px; height: 22px; }
+  .card-dl.downloading { width: auto; min-width: 46px; padding: 0 12px; border-radius: 999px; font-family: Georgia, serif; font-size: 14px; }
+  .card-progress { height: 5px; border-radius: 3px; background: rgba(201,166,83,0.25); margin-top: 14px; overflow: hidden; }
+  .card-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #C9A653, #E7CC86); border-radius: 3px; transition: width 0.3s linear; }
+  .card-error { font-family: 'Nastaliq', serif; font-size: 20px; line-height: 1.9; color: #d98a7a; margin-top: 8px; }
+
+  /* ===== download manager ===== */
+  .dl-manager {
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    margin: 0 28px 14px; padding: 12px 18px 14px;
+  }
+  .dl-manager.hidden { display: none; }
+  .dl-head { display: flex; align-items: center; justify-content: space-between; }
+  .dl-title { font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.8; color: #F4E4B8; }
+  .dl-clear { background: transparent; border: none; color: #E7CC86; font-size: 20px; cursor: pointer; line-height: 1; }
+  .dl-entry { margin-top: 10px; }
+  .dl-row { display: flex; align-items: center; gap: 10px; }
+  .dl-name { flex: 1; min-width: 0; font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.8; color: #F8F5EC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dl-pct { font-family: Georgia, serif; font-size: 15px; color: #E7CC86; min-width: 48px; text-align: left; direction: ltr; }
+  .dl-status { font-family: Georgia, serif; font-size: 14px; color: rgba(248,245,236,0.65); white-space: nowrap; }
+  .dl-bar { height: 5px; border-radius: 3px; background: rgba(201,166,83,0.25); margin-top: 6px; overflow: hidden; }
+  .dl-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #C9A653, #E7CC86); border-radius: 3px; transition: width 0.2s linear; }
+  .dl-entry.failed .dl-fill { background: #b0604a; }
+  .dl-btn {
+    flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: transparent; color: #E7CC86;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1;
+  }
+
+  /* ===== footer line ===== */
+  .footer { text-align: center; padding: 6px 0 10px; }
+  .footer .rule { width: 64px; height: 1px; background: #C9A653; margin: 0 auto 10px; opacity: 0.8; }
+  .footer .name { font-family: Georgia, serif; font-size: 18px; letter-spacing: 5px; color: #E7CC86; text-transform: uppercase; }
+
+  /* ===== player bar ===== */
+  .player {
+    border-top: 1.5px solid #C9A653;
+    background: rgba(16,13,6,0.96);
+    padding: 12px 20px 18px;
+  }
+  .player.disabled { opacity: 0.55; }
+  .player-title {
+    font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.8;
+    color: #F4E4B8; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .player-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  .player-btn {
+    flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: transparent; color: #E7CC86;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-family: Georgia, serif; font-size: 15px;
+  }
+  .player-btn.main { flex-basis: 58px; width: 58px; height: 58px; background: rgba(201,166,83,0.18); }
+  .player-btn svg { width: 24px; height: 24px; }
+  .player-btn:disabled { opacity: 0.4; cursor: default; }
+  .player-time { font-family: Georgia, serif; font-size: 15px; color: #E7CC86; min-width: 44px; text-align: center; direction: ltr; }
+  .seek { flex: 1; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px;
+    background: rgba(201,166,83,0.3); outline: none; direction: ltr; }
+  .seek::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%;
+    background: #E7CC86; border: 2px solid #C9A653; cursor: pointer;
+  }
+  .seek::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #E7CC86; border: 2px solid #C9A653; cursor: pointer; }
+  .seek:disabled { opacity: 0.4; }
+
+  @media (max-width: 480px) {
+    .topbar { padding: 24px 16px 0; }
+    .back { flex-basis: 42px; width: 42px; height: 42px; font-size: 22px; }
+    .page-title { font-size: 30px; margin-left: 42px; }
+    .title-icon { flex-basis: 42px; width: 42px; height: 42px; }
+    .title-icon svg { width: 32px; height: 32px; }
+    .search-wrap { padding: 16px 16px 0; }
+    .search-box input { font-size: 20px; }
+    .list { padding: 16px 16px 12px; }
+    .empty-title { font-size: 24px; }
+    .empty-sub { font-size: 19px; }
+    .empty-icon { width: 88px; height: 88px; }
+    .empty-icon svg { width: 46px; height: 46px; }
+    .card-title { font-size: 24px; }
+    .card-desc { font-size: 19px; }
+    .card-play { flex-basis: 50px; width: 50px; height: 50px; }
+    .player { padding: 10px 14px 14px; }
+    .player-title { font-size: 20px; }
+    .player-btn { flex-basis: 40px; width: 40px; height: 40px; }
+    .player-btn.main { flex-basis: 52px; width: 52px; height: 52px; }
+    .player-time { font-size: 13px; min-width: 38px; }
+    .dl-title { font-size: 20px; }
+    .dl-name { font-size: 19px; }
+    .dl-manager { margin: 0 16px 12px; }
+    .footer .name { font-size: 15px; letter-spacing: 4px; }
+  }
+</style>
+</head>
+<body>
+  <div class="vignette"></div>
+  <div class="page">
+
+    <div class="topbar">
+      <a class="back" href="../home.html">&#8594;</a>
+      <div class="page-title">آڈیو بیانات</div>
+      <div class="title-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10,30 C10,18 16,11 24,11 C32,11 38,18 38,30"/><rect x="7" y="28" width="7" height="13" rx="3.5"/><rect x="34" y="28" width="7" height="13" rx="3.5"/></svg></div>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5,16.5 L21,21"/></svg>
+        <input id="searchInput" type="search" placeholder="عنوان یا موضوع تلاش کریں…" aria-label="تلاش">
+      </div>
+    </div>
+
+    <div class="global-search-link" style="text-align:center;padding:12px 28px 0;">
+      <a id="globalSearchLink" href="../search.html" style="font-family:'Nastaliq',serif;font-size:21px;line-height:1.9;color:#E7CC86;text-decoration:underline;text-underline-offset:4px;">تمام حصوں میں تلاش کریں</a>
+    </div>
+    <script>
+    /* عالمی تلاش کا لنک — موجودہ تلاش کا لفظ ساتھ لے جاتا ہے */
+    (function () {
+      var input = document.getElementById('searchInput');
+      var link = document.getElementById('globalSearchLink');
+      if (!input || !link) return;
+      function sync() { link.href = '../search.html?q=' + encodeURIComponent((input.value || '').trim()); }
+      input.addEventListener('input', sync);
+      sync();
+      /* سوانح حیات میں تلاش کا خانہ ریڈر کھلنے پر چھپ جاتا ہے — لنک بھی ساتھ چھپے */
+      var wrap = document.getElementById('searchWrap');
+      if (wrap && window.MutationObserver) {
+        var linkWrap = link.parentNode;
+        var syncHidden = function () { linkWrap.style.display = wrap.classList.contains('hidden') ? 'none' : ''; };
+        new MutationObserver(syncHidden).observe(wrap, { attributes: true, attributeFilter: ['class'] });
+        syncHidden();
+      }
+    })();
+    </script>
+
+    <main class="list" id="list">
+      <div id="cards"></div>
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10,30 C10,18 16,11 24,11 C32,11 38,18 38,30"/><rect x="7" y="28" width="7" height="13" rx="3.5"/><rect x="34" y="28" width="7" height="13" rx="3.5"/></svg></div>
+        <div class="empty-title" id="emptyTitle">ابھی کوئی آڈیو بیان موجود نہیں</div>
+        <div class="empty-sub" id="emptySub">آڈیو فائلز ملنے پر یہاں بیانات شامل کیے جائیں گے۔</div>
+      </div>
+    </main>
+
+    <div class="dl-manager hidden" id="dlManager">
+      <div class="dl-head">
+        <div class="dl-title">ڈاؤن لوڈز</div>
+        <button class="dl-clear" id="dlClear" title="صاف کریں">✕</button>
+      </div>
+      <a class="dl-all-link" href="../downloads.html" style="display:block;font-family:'Nastaliq',serif;font-size:20px;line-height:1.9;color:#E7CC86;text-decoration:underline;text-underline-offset:4px;">تمام ڈاؤن لوڈز دیکھیں</a>
+      <div id="dlEntries"></div>
+    </div>
+
+    <div class="footer">
+      <div class="rule"></div>
+      <div class="name">Meem Online Academy</div>
+    </div>
+
+    <div class="player disabled" id="player">
+      <div class="player-title" id="playerTitle">کوئی آڈیو منتخب نہیں</div>
+      <div class="player-row">
+        <button class="player-btn" id="btnSkipBack" disabled title="۱۵ سیکنڈ پیچھے">−۱۵</button>
+        <button class="player-btn main" id="btnPlay" disabled title="چلائیں / روکیں">
+          <svg id="iconPlay" viewBox="0 0 24 24" fill="#E7CC86"><path d="M8,5 L19,12 L8,19 Z"/></svg>
+          <svg id="iconPause" viewBox="0 0 24 24" fill="#E7CC86" style="display:none"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <button class="player-btn" id="btnSkipFwd" disabled title="۱۵ سیکنڈ آگے">+۱۵</button>
+        <span class="player-time" id="curTime">0:00</span>
+        <input type="range" class="seek" id="seek" min="0" max="100" value="0" step="0.1" dir="ltr" disabled>
+        <span class="player-time" id="totTime">0:00</span>
+        <button class="player-btn" id="btnDl" disabled title="ڈاؤن لوڈ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12,3 L12,15"/><path d="M6,11 L12,17 L18,11"/><path d="M4,21 L20,21"/></svg>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <audio id="audioEl" preload="metadata"></audio>
+
+<script src="../assets/js/downloads-store.js"></script>
+<script>
+/* ============================================================
+   اصل آڈیو ڈیٹا — یہاں شامل کریں
+   جب آڈیو فائلز مل جائیں تو ہر بیان اس فہرست میں اس طرح لکھیں:
+   { id: 1,
+     title: "بیان کا عنوان",
+     description: "بیان کی مختصر تفصیل",
+     duration: "12:45",
+     date: "6 دسمبر 2026",
+     topic: "موضوع",
+     src: "audio/bayan-01.mp3" }
+   فائل خالی ہے تو نیچے والا خالی پیغام خودبخود ظاہر ہوتا ہے —
+   کوئی جعلی مواد نہیں بنایا جاتا۔
+   ============================================================ */
+const AUDIO_ITEMS = [];
+
+const audioEl = document.getElementById('audioEl');
+const listEl = document.getElementById('list');
+const cardsEl = document.getElementById('cards');
+const emptyState = document.getElementById('emptyState');
+const emptyTitle = document.getElementById('emptyTitle');
+const emptySub = document.getElementById('emptySub');
+const searchInput = document.getElementById('searchInput');
+const player = document.getElementById('player');
+const playerTitle = document.getElementById('playerTitle');
+const btnPlay = document.getElementById('btnPlay');
+const btnSkipBack = document.getElementById('btnSkipBack');
+const btnSkipFwd = document.getElementById('btnSkipFwd');
+const btnDl = document.getElementById('btnDl');
+const iconPlay = document.getElementById('iconPlay');
+const iconPause = document.getElementById('iconPause');
+const seek = document.getElementById('seek');
+const curTime = document.getElementById('curTime');
+const totTime = document.getElementById('totTime');
+
+let currentId = null;
+let failedId = null;
+let dragging = false;
+
+function fmtTime(s) {
+  if (!isFinite(s) || s == null) return '0:00';
+  s = Math.max(0, Math.floor(s));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function esc(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function storeRecord(it, status) {
+  if (typeof window.MaktabaDownloads !== 'undefined') window.MaktabaDownloads.record('audio', it, status);
+}
+function storeUpdate(id, patch) {
+  if (typeof window.MaktabaDownloads !== 'undefined') window.MaktabaDownloads.update('audio', id, patch);
+}
+function storeRemove(id) {
+  if (typeof window.MaktabaDownloads !== 'undefined') window.MaktabaDownloads.remove('audio', id);
+}
+
+/* ---------- list rendering ---------- */
+function renderList(query) {
+  const q = (query || '').trim();
+  const items = AUDIO_ITEMS.filter(it =>
+    !q || it.title.includes(q) || (it.description || '').includes(q) || (it.topic || '').includes(q));
+  cardsEl.innerHTML = '';
+  if (items.length === 0) {
+    emptyState.style.display = 'flex';
+    if (AUDIO_ITEMS.length === 0) {
+      emptyTitle.textContent = 'ابھی کوئی آڈیو بیان موجود نہیں';
+      emptySub.textContent = 'آڈیو فائلز ملنے پر یہاں بیانات شامل کیے جائیں گے۔';
+    } else {
+      emptyTitle.textContent = 'تلاش کے مطابق کچھ نہیں ملا';
+      emptySub.textContent = 'دوسرا لفظ آزمائیں۔';
+    }
+    return;
+  }
+  emptyState.style.display = 'none';
+  items.forEach(it => {
+    const card = document.createElement('article');
+    card.className = 'audio-card' + (it.id === currentId ? ' playing' : '');
+    card.dataset.id = it.id;
+    card.innerHTML =
+      '<div class="card-top">' +
+        '<button class="card-play" aria-label="چلائیں">' +
+          (it.id === currentId && !audioEl.paused
+            ? '<svg viewBox="0 0 24 24" fill="#E7CC86"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+            : '<svg viewBox="0 0 24 24" fill="#E7CC86"><path d="M8,5 L19,12 L8,19 Z"/></svg>') +
+        '</button>' +
+        '<div class="card-main">' +
+          '<h3 class="card-title">' + esc(it.title) + '</h3>' +
+          (it.description ? '<p class="card-desc">' + esc(it.description) + '</p>' : '') +
+          '<div class="card-meta">' +
+            (it.duration ? '<span>⏱ ' + esc(it.duration) + '</span>' : '') +
+            (it.date ? '<span>' + esc(it.date) + '</span>' : '') +
+            (it.topic ? '<span class="topic">' + esc(it.topic) + '</span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<button class="card-dl" aria-label="ڈاؤن لوڈ">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12,3 L12,15"/><path d="M6,11 L12,17 L18,11"/><path d="M4,21 L20,21"/></svg>' +
+        '</button>' +
+      '</div>' +
+      '<div class="card-progress"><div class="card-progress-fill"></div></div>' +
+      (it.id === failedId ? '<div class="card-error">یہ فائل نہیں چل سکی — فائل چیک کریں</div>' : '');
+    card.querySelector('.card-play').addEventListener('click', () => toggleItem(it));
+    card.querySelector('.card-dl').addEventListener('click', e => downloadItem(it, e.currentTarget));
+    cardsEl.appendChild(card);
+  });
+}
+
+/* ---------- player ---------- */
+function setPlayIcon(playing) {
+  iconPlay.style.display = playing ? 'none' : '';
+  iconPause.style.display = playing ? '' : 'none';
+}
+
+function loadItem(it) {
+  currentId = it.id;
+  failedId = null;
+  audioEl.src = it.src;
+  playerTitle.textContent = it.title;
+  player.classList.remove('disabled');
+  [btnPlay, btnSkipBack, btnSkipFwd, btnDl, seek].forEach(b => b.disabled = false);
+  totTime.textContent = it.duration || '0:00';
+  curTime.textContent = '0:00';
+  seek.value = 0;
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: it.title, artist: 'مکتبۃ الارشاد', album: 'آڈیو بیانات'
+    });
+    navigator.mediaSession.setActionHandler('play', () => audioEl.play());
+    navigator.mediaSession.setActionHandler('pause', () => audioEl.pause());
+    navigator.mediaSession.setActionHandler('previoustrack', () => { audioEl.currentTime = Math.max(0, audioEl.currentTime - 15); });
+    navigator.mediaSession.setActionHandler('nexttrack', () => { audioEl.currentTime = Math.min(audioEl.duration || 0, audioEl.currentTime + 15); });
+  }
+  renderList(searchInput.value);
+}
+
+function toggleItem(it) {
+  if (currentId === it.id) {
+    audioEl.paused ? audioEl.play() : audioEl.pause();
+  } else {
+    loadItem(it);
+    audioEl.play();
+  }
+}
+
+btnPlay.addEventListener('click', () => {
+  if (!currentId) return;
+  audioEl.paused ? audioEl.play() : audioEl.pause();
+});
+btnSkipBack.addEventListener('click', () => { audioEl.currentTime = Math.max(0, audioEl.currentTime - 15); });
+btnSkipFwd.addEventListener('click', () => { audioEl.currentTime = Math.min(audioEl.duration || 0, audioEl.currentTime + 15); });
+btnDl.addEventListener('click', () => {
+  const it = AUDIO_ITEMS.find(x => x.id === currentId);
+  if (it) downloadItem(it, btnDl);
+});
+
+seek.addEventListener('input', () => { dragging = true; curTime.textContent = fmtTime(seek.value); });
+seek.addEventListener('change', () => { audioEl.currentTime = parseFloat(seek.value); dragging = false; });
+
+audioEl.addEventListener('loadedmetadata', () => {
+  seek.max = audioEl.duration || 100;
+  totTime.textContent = fmtTime(audioEl.duration);
+});
+audioEl.addEventListener('timeupdate', () => {
+  if (!dragging) seek.value = audioEl.currentTime;
+  curTime.textContent = fmtTime(audioEl.currentTime);
+  const fill = document.querySelector('.audio-card.playing .card-progress-fill');
+  if (fill && audioEl.duration) fill.style.width = (audioEl.currentTime / audioEl.duration * 100) + '%';
+});
+audioEl.addEventListener('play', () => { setPlayIcon(true); renderList(searchInput.value); });
+audioEl.addEventListener('pause', () => { setPlayIcon(false); renderList(searchInput.value); });
+audioEl.addEventListener('ended', () => {
+  setPlayIcon(false);
+  const fill = document.querySelector('.audio-card.playing .card-progress-fill');
+  if (fill) fill.style.width = '0%';
+});
+
+/* ---------- download manager ---------- */
+const dlManager = document.getElementById('dlManager');
+const dlEntries = document.getElementById('dlEntries');
+const dlClear = document.getElementById('dlClear');
+const downloads = new Map(); /* id -> { it, status, received, total, controller, blobUrl } */
+
+function showManager() { dlManager.classList.remove('hidden'); }
+function hideManagerIfEmpty() { if (downloads.size === 0) dlManager.classList.add('hidden'); }
+
+function renderDlEntry(id) {
+  const d = downloads.get(id);
+  if (!d) return;
+  let el = dlEntries.querySelector('[data-dl="' + id + '"]');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'dl-entry';
+    el.dataset.dl = id;
+    el.innerHTML =
+      '<div class="dl-row">' +
+        '<div class="dl-name">' + esc(d.it.title) + '</div>' +
+        '<span class="dl-pct">0٪</span>' +
+        '<span class="dl-status">جاری ہے…</span>' +
+        '<button class="dl-btn" title="منسوخ کریں">✕</button>' +
+      '</div>' +
+      '<div class="dl-bar"><div class="dl-fill"></div></div>';
+    dlEntries.appendChild(el);
+  }
+  const pct = d.total ? Math.round(d.received / d.total * 100) : 0;
+  const fill = el.querySelector('.dl-fill');
+  const pctEl = el.querySelector('.dl-pct');
+  const statusEl = el.querySelector('.dl-status');
+  const btn = el.querySelector('.dl-btn');
+  if (d.status === 'downloading') {
+    fill.style.width = (d.total ? pct : 0) + '%';
+    pctEl.textContent = d.total ? pct + '٪' : '…';
+    statusEl.textContent = 'جاری ہے…';
+    btn.textContent = '✕';
+    btn.title = 'منسوخ کریں';
+    btn.onclick = () => cancelDownload(id);
+  } else if (d.status === 'done') {
+    fill.style.width = '100%';
+    pctEl.textContent = '100٪';
+    statusEl.textContent = d.viaBrowser ? 'براؤزر سے محفوظ ہو رہا ہے' : 'مکمل';
+    el.classList.remove('failed');
+    if (d.blobUrl) {
+      btn.textContent = '▶';
+      btn.title = 'ڈاؤن لوڈ شدہ فائل چلائیں';
+      btn.onclick = () => playDownloaded(d);
+    } else {
+      btn.textContent = '✕';
+      btn.title = 'ہٹائیں';
+      btn.onclick = () => { downloads.delete(id); el.remove(); hideManagerIfEmpty(); };
+    }
+  } else if (d.status === 'failed') {
+    el.classList.add('failed');
+    statusEl.textContent = 'ناکام — دوبارہ کوشش کریں';
+    btn.textContent = '↻';
+    btn.title = 'دوبارہ کوشش کریں';
+    btn.onclick = () => { downloads.delete(id); el.remove(); hideManagerIfEmpty(); downloadItem(d.it, null); };
+  }
+}
+
+function playDownloaded(d) {
+  if (!d.blobUrl) return;
+  currentId = d.it.id;
+  audioEl.src = d.blobUrl;
+  playerTitle.textContent = d.it.title;
+  player.classList.remove('disabled');
+  [btnPlay, btnSkipBack, btnSkipFwd, btnDl, seek].forEach(b => b.disabled = false);
+  totTime.textContent = d.it.duration || '0:00';
+  curTime.textContent = '0:00';
+  seek.value = 0;
+  audioEl.play();
+  renderList(searchInput.value);
+}
+
+function cancelDownload(id) {
+  const d = downloads.get(id);
+  if (d && d.controller) d.controller.abort();
+}
+
+dlClear.addEventListener('click', () => {
+  for (const [id, d] of [...downloads]) {
+    if (d.status !== 'downloading') {
+      downloads.delete(id);
+      storeRemove(id);
+      const el = dlEntries.querySelector('[data-dl="' + id + '"]');
+      if (el) el.remove();
+    }
+  }
+  hideManagerIfEmpty();
+});
+
+async function downloadItem(it, btn) {
+  const existing = downloads.get(it.id);
+  if (existing && existing.status === 'downloading') return;
+  if (existing && existing.status === 'done' && existing.blobUrl) {
+    const a = document.createElement('a');
+    a.href = existing.blobUrl;
+    a.download = (it.title || 'bayan') + '.mp3';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return;
+  }
+  const original = btn ? btn.innerHTML : '';
+  const controller = new AbortController();
+  downloads.set(it.id, { it, status: 'downloading', received: 0, total: 0, controller, blobUrl: null });
+  storeRecord(it, 'downloading');
+  showManager();
+  renderDlEntry(it.id);
+  const setBtn = t => { if (btn) { btn.classList.add('downloading'); btn.innerHTML = esc(t); } };
+  try {
+    const res = await fetch(it.src, { signal: controller.signal });
+    if (!res.ok) throw new Error('fetch failed');
+    const total = parseInt(res.headers.get('content-length') || '0', 10);
+    const d = downloads.get(it.id);
+    d.total = total;
+    storeUpdate(it.id, { progress: 0, size: total || null });
+    const reader = res.body.getReader();
+    const chunks = [];
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      d.received += value.length;
+      setBtn(total ? Math.round(d.received / total * 100) + '٪' : '…');
+      renderDlEntry(it.id);
+      if (total) storeUpdate(it.id, { progress: Math.round(d.received / total * 100) });
+    }
+    const blob = new Blob(chunks);
+    d.blobUrl = URL.createObjectURL(blob);
+    d.status = 'done';
+    storeUpdate(it.id, { status: 'done', progress: 100 });
+    renderDlEntry(it.id);
+    const a = document.createElement('a');
+    a.href = d.blobUrl;
+    a.download = (it.title || 'bayan') + '.mp3';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (e) {
+    const d = downloads.get(it.id);
+    if (e && e.name === 'AbortError') {
+      downloads.delete(it.id);
+      storeRemove(it.id);
+      const el = dlEntries.querySelector('[data-dl="' + it.id + '"]');
+      if (el) el.remove();
+      hideManagerIfEmpty();
+    } else if (d) {
+      /* fetch is blocked for local file:// previews; a raw anchor click can
+         navigate away there, so the direct link is only used for http(s) URLs.
+         On a hosted site fetch works and this fallback is rarely needed. */
+      if (/^(https?:|blob:)/i.test(it.src)) {
+        const a = document.createElement('a');
+        a.href = it.src;
+        a.download = (it.title || 'bayan') + '.mp3';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        d.status = 'done';
+        d.viaBrowser = true;
+        d.total = Math.max(d.received, 1);
+        d.received = d.total;
+        storeUpdate(it.id, { status: 'done', progress: 100 });
+        renderDlEntry(it.id);
+      } else {
+        d.status = 'failed';
+        storeUpdate(it.id, { status: 'failed' });
+        renderDlEntry(it.id);
+      }
+    }
+  }
+  if (btn) { btn.classList.remove('downloading'); btn.innerHTML = original; }
+}
+
+/* ---------- playback errors: honest message, no silent failure ---------- */
+audioEl.addEventListener('error', () => {
+  setPlayIcon(false);
+  playerTitle.textContent = 'یہ فائل نہیں چل سکی — فائل چیک کریں';
+  failedId = currentId;
+  renderList(searchInput.value);
+});
+
+/* ---------- search ---------- */
+searchInput.addEventListener('input', () => renderList(searchInput.value));
+
+renderList('');
+</script>
+<script src="../assets/js/api.js"></script>
+</body>
+</html>

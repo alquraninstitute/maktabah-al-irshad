@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سوانح حیات — مکتبۃ الارشاد</title>
+<style>
+  @font-face {
+    font-family: 'Nastaliq';
+    src: url('../NotoNastaliqUrdu.ttf') format('truetype');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; max-width: 720px; margin: 0 auto; height: 1280px; overflow: hidden; }
+  body {
+    background: #171717 url('../smoke-bg.png') center / cover no-repeat;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #F8F5EC;
+    position: relative;
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 90% 55% at 50% 30%, rgba(201,166,83,0.08) 0%, rgba(23,23,23,0) 55%),
+                radial-gradient(ellipse 120% 100% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.4) 100%);
+  }
+  .page { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+
+  /* ===== top bar: back + title ===== */
+  .topbar {
+    display: flex; align-items: center;
+    padding: 34px 28px 0;
+  }
+  .back {
+    flex: 0 0 48px; width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid #C9A653; border-radius: 50%;
+    color: #E7CC86; font-size: 26px; text-decoration: none; line-height: 1;
+    background: rgba(23,23,23,0.6);
+  }
+  .page-title {
+    flex: 1; text-align: center;
+    font-family: 'Nastaliq', serif; font-size: 40px; line-height: 2;
+    background: linear-gradient(180deg, #F4E4B8 0%, #E7CC86 35%, #C9A653 68%, #A8843A 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin-left: 48px;
+  }
+  .title-icon { flex: 0 0 48px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+  .title-icon svg { width: 40px; height: 40px; }
+
+  /* ===== dedication ===== */
+  .dedication {
+    padding: 20px 28px 0; text-align: center;
+  }
+  .dedication .ded-rule { width: 64px; height: 1px; background: #C9A653; margin: 0 auto 14px; opacity: 0.8; }
+  .dedication .ded-text {
+    font-family: 'Nastaliq', serif; font-size: 26px; line-height: 2.1; color: #F4E4B8;
+  }
+
+  /* ===== search (TOC filter) ===== */
+  .search-wrap { padding: 20px 28px 0; }
+  .search-wrap.hidden { display: none; }
+  .search-box {
+    display: flex; align-items: center; gap: 10px;
+    border: 1.5px solid #C9A653; border-radius: 999px;
+    background: rgba(23,23,23,0.72);
+    padding: 6px 18px;
+  }
+  .search-box svg { flex: 0 0 24px; width: 24px; height: 24px; }
+  .search-box input {
+    flex: 1; background: transparent; border: none; outline: none;
+    font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.9;
+    color: #F8F5EC; padding: 0;
+  }
+  .search-box input::placeholder { color: rgba(248,245,236,0.45); }
+
+  /* ===== list (scrolls) ===== */
+  .list { flex: 1; overflow-y: auto; padding: 22px 28px 16px; scrollbar-width: thin; scrollbar-color: #C9A653 transparent; }
+  .list::-webkit-scrollbar { width: 5px; }
+  .list::-webkit-scrollbar-thumb { background: #C9A653; border-radius: 3px; }
+  .list::-webkit-scrollbar-track { background: transparent; }
+
+  /* ===== section headings ===== */
+  .section-head {
+    display: flex; align-items: center; gap: 14px;
+    margin: 26px 0 14px;
+  }
+  .section-head:first-child { margin-top: 0; }
+  .section-head .sec-title {
+    font-family: 'Nastaliq', serif; font-size: 27px; line-height: 1.9; color: #F4E4B8;
+    white-space: nowrap;
+  }
+  .section-head .sec-line { flex: 1; height: 1px; background: rgba(201,166,83,0.55); }
+  .section-head .sec-line:first-child { display: none; }
+
+  /* ===== empty state ===== */
+  .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 20px 0; }
+  .empty-icon {
+    width: 110px; height: 110px; border: 1.5px solid #C9A653; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(201,166,83,0.08);
+  }
+  .empty-icon svg { width: 58px; height: 58px; }
+  .empty-title { font-family: 'Nastaliq', serif; font-size: 30px; line-height: 2.1; color: #F4E4B8; margin-top: 30px; }
+  .empty-sub { font-family: 'Nastaliq', serif; font-size: 22px; line-height: 2; color: rgba(248,245,236,0.6); margin-top: 8px; }
+
+  /* ===== chapter card ===== */
+  .chapter-card {
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    padding: 16px 20px; margin-bottom: 16px;
+    cursor: pointer; display: flex; align-items: center; gap: 16px;
+  }
+  .chapter-card:active { border-color: #E7CC86; }
+  .chapter-num {
+    flex: 0 0 52px; width: 52px; height: 52px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: rgba(201,166,83,0.14);
+    display: flex; align-items: center; justify-content: center;
+    font-family: Georgia, serif; font-size: 22px; color: #E7CC86; direction: ltr;
+  }
+  .chapter-main { flex: 1; min-width: 0; }
+  .chapter-title { font-family: 'Nastaliq', serif; font-size: 27px; line-height: 1.9; color: #F4E4B8; }
+  .chapter-sub { font-family: 'Nastaliq', serif; font-size: 19px; line-height: 1.9; color: rgba(248,245,236,0.6); }
+  .chapter-bm { color: #E7CC86; font-size: 22px; line-height: 1; }
+  .chapter-chev { color: #C9A653; font-size: 28px; line-height: 1; flex: 0 0 auto; }
+
+  /* ===== timeline ===== */
+  .timeline { position: relative; padding-right: 14px; }
+  .timeline::before {
+    content: ''; position: absolute; top: 8px; bottom: 8px; right: 0;
+    width: 2px; background: linear-gradient(180deg, #C9A653, rgba(201,166,83,0.15));
+  }
+  .event { position: relative; padding: 0 26px 22px 0; }
+  .event::before {
+    content: ''; position: absolute; top: 12px; right: -6px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #171717; border: 2px solid #C9A653;
+  }
+  .event-date { font-family: Georgia, serif; font-size: 15px; letter-spacing: 0.5px; color: #E7CC86; }
+  .event-title { font-family: 'Nastaliq', serif; font-size: 25px; line-height: 1.9; color: #F4E4B8; margin-top: 2px; }
+  .event-text { font-family: 'Nastaliq', serif; font-size: 21px; line-height: 2.1; color: rgba(248,245,236,0.8); }
+
+  /* ===== photo gallery ===== */
+  .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .photo-card {
+    border: 1.5px solid #C9A653; border-radius: 16px; overflow: hidden;
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+  }
+  .photo-card img { width: 100%; height: 190px; object-fit: cover; display: block; }
+  .photo-cap { font-family: 'Nastaliq', serif; font-size: 20px; line-height: 1.9; color: #F4E4B8; text-align: center; padding: 8px 10px 10px; }
+  .note { font-family: 'Nastaliq', serif; font-size: 22px; line-height: 2; color: rgba(248,245,236,0.6); text-align: center; padding: 6px 10px 0; }
+
+  /* ===== attachments ===== */
+  .attach-card {
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    padding: 16px 20px; margin-bottom: 16px;
+  }
+  .attach-top { display: flex; align-items: center; gap: 14px; }
+  .attach-icon {
+    flex: 0 0 48px; width: 48px; height: 48px; border-radius: 12px;
+    border: 1.5px solid #C9A653; background: rgba(201,166,83,0.14);
+    display: flex; align-items: center; justify-content: center; color: #E7CC86;
+    font-family: Georgia, serif; font-size: 13px; font-weight: bold; direction: ltr;
+  }
+  .attach-main { flex: 1; min-width: 0; }
+  .attach-title { font-family: 'Nastaliq', serif; font-size: 25px; line-height: 1.9; color: #F4E4B8; }
+  .attach-meta { font-family: Georgia, serif; font-size: 14px; letter-spacing: 0.5px; color: #E7CC86; opacity: 0.9; direction: ltr; text-align: right; }
+  .attach-actions { display: flex; gap: 12px; margin-top: 14px; }
+  .attach-btn {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1.5px solid #C9A653; border-radius: 999px; background: transparent;
+    color: #E7CC86; font-family: 'Nastaliq', serif; font-size: 22px; line-height: 1.8;
+    padding: 4px 10px; cursor: pointer; text-decoration: none; text-align: center;
+  }
+  .attach-btn.primary { background: rgba(201,166,83,0.18); }
+  .attach-btn svg { width: 20px; height: 20px; }
+
+  /* ===== download manager (audio page pattern) ===== */
+  .dl-manager {
+    border: 1.5px solid #C9A653; border-radius: 18px;
+    background: linear-gradient(180deg, #26200f 0%, #1b160b 100%);
+    margin: 0 28px 14px; padding: 12px 18px 14px;
+  }
+  .dl-manager.hidden { display: none; }
+  .dl-head { display: flex; align-items: center; justify-content: space-between; }
+  .dl-title { font-family: 'Nastaliq', serif; font-size: 24px; line-height: 1.8; color: #F4E4B8; }
+  .dl-clear { background: transparent; border: none; color: #E7CC86; font-size: 20px; cursor: pointer; line-height: 1; }
+  .dl-entry { margin-top: 10px; }
+  .dl-row { display: flex; align-items: center; gap: 10px; }
+  .dl-name { flex: 1; min-width: 0; font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.8; color: #F8F5EC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dl-pct { font-family: Georgia, serif; font-size: 15px; color: #E7CC86; min-width: 48px; text-align: left; direction: ltr; }
+  .dl-status { font-family: Georgia, serif; font-size: 14px; color: rgba(248,245,236,0.65); white-space: nowrap; }
+  .dl-bar { height: 5px; border-radius: 3px; background: rgba(201,166,83,0.25); margin-top: 6px; overflow: hidden; }
+  .dl-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #C9A653, #E7CC86); border-radius: 3px; transition: width 0.2s linear; }
+  .dl-entry.failed .dl-fill { background: #b0604a; }
+  .dl-btn {
+    flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: transparent; color: #E7CC86;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1;
+  }
+
+  /* ===== reader view ===== */
+  .reader-view.hidden, .toc-view.hidden { display: none; }
+  .reader-toolbar {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+  }
+  .reader-back {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
+    border: 1.5px solid #C9A653; border-radius: 999px; background: rgba(201,166,83,0.14);
+    color: #E7CC86; font-family: 'Nastaliq', serif; font-size: 21px; line-height: 1.7;
+    padding: 2px 16px; cursor: pointer;
+  }
+  .reader-tools { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .tool-btn {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 1.5px solid #C9A653; background: transparent; color: #E7CC86;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-family: Georgia, serif; font-size: 17px; line-height: 1;
+  }
+  .tool-btn.active { background: rgba(201,166,83,0.22); border-color: #E7CC86; }
+  .tool-btn svg { width: 22px; height: 22px; }
+  .reader-progress { height: 5px; border-radius: 3px; background: rgba(201,166,83,0.25); overflow: hidden; margin-bottom: 14px; }
+  .reader-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #C9A653, #E7CC86); border-radius: 3px; }
+  .find-box {
+    display: flex; align-items: center; gap: 8px;
+    border: 1.5px solid #C9A653; border-radius: 999px;
+    background: rgba(23,23,23,0.72);
+    padding: 4px 8px 4px 16px; margin-bottom: 16px;
+  }
+  .find-box svg { flex: 0 0 22px; width: 22px; height: 22px; }
+  .find-box input {
+    flex: 1; background: transparent; border: none; outline: none;
+    font-family: 'Nastaliq', serif; font-size: 22px; line-height: 1.9;
+    color: #F8F5EC; padding: 0; min-width: 0;
+  }
+  .find-box input::placeholder { color: rgba(248,245,236,0.45); }
+  .find-nav { display: flex; align-items: center; gap: 4px; }
+  .find-count { font-family: Georgia, serif; font-size: 14px; color: #E7CC86; min-width: 52px; text-align: center; direction: ltr; }
+  .find-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid #C9A653; background: transparent; color: #E7CC86;
+    cursor: pointer; font-size: 16px; line-height: 1;
+  }
+  .find-btn:disabled { opacity: 0.35; cursor: default; }
+  .reader-title {
+    font-family: 'Nastaliq', serif; font-size: 32px; line-height: 2; color: #F4E4B8;
+    text-align: center; margin-bottom: 6px;
+  }
+  .reader-body { font-family: 'Nastaliq', serif; color: #F8F5EC; text-align: justify; }
+  .reader-body p { margin-bottom: 18px; line-height: 2.3; }
+  .reader-body mark { background: rgba(201,166,83,0.55); color: #171717; border-radius: 4px; padding: 0 2px; }
+  .reader-body mark.current { background: #E7CC86; color: #171717; outline: 1.5px solid #C9A653; }
+
+  /* ===== footer line ===== */
+  .footer { text-align: center; padding: 6px 0 10px; }
+  .footer .rule { width: 64px; height: 1px; background: #C9A653; margin: 0 auto 10px; opacity: 0.8; }
+  .footer .name { font-family: Georgia, serif; font-size: 18px; letter-spacing: 5px; color: #E7CC86; text-transform: uppercase; }
+
+  @media (max-width: 480px) {
+    .topbar { padding: 24px 16px 0; }
+    .back { flex-basis: 42px; width: 42px; height: 42px; font-size: 22px; }
+    .page-title { font-size: 30px; margin-left: 42px; }
+    .title-icon { flex-basis: 42px; width: 42px; height: 42px; }
+    .title-icon svg { width: 32px; height: 32px; }
+    .dedication { padding: 14px 16px 0; }
+    .dedication .ded-text { font-size: 21px; }
+    .search-wrap { padding: 16px 16px 0; }
+    .search-box input { font-size: 20px; }
+    .list { padding: 16px 16px 12px; }
+    .empty-title { font-size: 24px; }
+    .empty-sub { font-size: 19px; }
+    .empty-icon { width: 88px; height: 88px; }
+    .empty-icon svg { width: 46px; height: 46px; }
+    .section-head .sec-title { font-size: 23px; }
+    .chapter-title { font-size: 24px; }
+    .chapter-num { flex-basis: 46px; width: 46px; height: 46px; font-size: 19px; }
+    .event-title { font-size: 22px; }
+    .event-text { font-size: 19px; }
+    .photo-card img { height: 140px; }
+    .photo-cap { font-size: 18px; }
+    .note { font-size: 19px; }
+    .attach-title { font-size: 22px; }
+    .attach-btn { font-size: 19px; }
+    .dl-title { font-size: 20px; }
+    .dl-name { font-size: 19px; }
+    .dl-manager { margin: 0 16px 12px; }
+    .reader-title { font-size: 27px; }
+    .reader-back { font-size: 19px; }
+    .tool-btn { width: 40px; height: 40px; font-size: 15px; }
+    .find-box input { font-size: 19px; }
+    .footer .name { font-size: 15px; letter-spacing: 4px; }
+  }
+</style>
+</head>
+<body>
+  <div class="vignette"></div>
+  <div class="page">
+
+    <div class="topbar">
+      <a class="back" href="../home.html">&#8594;</a>
+      <div class="page-title">سوانح حیات</div>
+      <div class="title-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="14" r="7"/><path d="M9,42 C9,31 15.5,27 24,27 C32.5,27 39,31 39,42"/></svg></div>
+    </div>
+
+    <div class="dedication">
+      <div class="ded-rule"></div>
+      <div class="ded-text">بیاد حضرت اقدس شیخ الحدیث مولانا ارشاد احمد صاحب رحمہ اللہ سابق مہتمم جامعہ دار العلوم کبیروالا</div>
+    </div>
+
+    <div class="search-wrap" id="searchWrap">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5,16.5 L21,21"/></svg>
+        <input id="searchInput" type="search" placeholder="ابواب تلاش کریں…" aria-label="تلاش">
+      </div>
+    </div>
+
+    <div class="global-search-link" style="text-align:center;padding:12px 28px 0;">
+      <a id="globalSearchLink" href="../search.html" style="font-family:'Nastaliq',serif;font-size:21px;line-height:1.9;color:#E7CC86;text-decoration:underline;text-underline-offset:4px;">تمام حصوں میں تلاش کریں</a>
+    </div>
+    <script>
+    /* عالمی تلاش کا لنک — موجودہ تلاش کا لفظ ساتھ لے جاتا ہے */
+    (function () {
+      var input = document.getElementById('searchInput');
+      var link = document.getElementById('globalSearchLink');
+      if (!input || !link) return;
+      function sync() { link.href = '../search.html?q=' + encodeURIComponent((input.value || '').trim()); }
+      input.addEventListener('input', sync);
+      sync();
+      /* سوانح حیات میں تلاش کا خانہ ریڈر کھلنے پر چھپ جاتا ہے — لنک بھی ساتھ چھپے */
+      var wrap = document.getElementById('searchWrap');
+      if (wrap && window.MutationObserver) {
+        var linkWrap = link.parentNode;
+        var syncHidden = function () { linkWrap.style.display = wrap.classList.contains('hidden') ? 'none' : ''; };
+        new MutationObserver(syncHidden).observe(wrap, { attributes: true, attributeFilter: ['class'] });
+        syncHidden();
+      }
+    })();
+    </script>
+
+    <main class="list" id="list">
+
+      <!-- ============ TOC VIEW ============ -->
+      <div class="toc-view" id="tocView">
+        <div class="section-head">
+          <div class="sec-title">فہرستِ ابواب</div>
+          <div class="sec-line"></div>
+        </div>
+        <div id="chapterCards"></div>
+        <div class="empty-state" id="tocEmpty">
+          <div class="empty-icon"><svg viewBox="0 0 48 48" fill="none" stroke="#C9A653" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="14" r="7"/><path d="M9,42 C9,31 15.5,27 24,27 C32.5,27 39,31 39,42"/></svg></div>
+          <div class="empty-title">سوانح حیات کا مواد جلد شامل کیا جائے گا</div>
+          <div class="empty-sub">مستند سوانح اور دستاویزات ملنے پر یہاں شامل کی جائیں گی۔</div>
+        </div>
+
+        <div id="timelineSection" style="display:none">
+          <div class="section-head">
+            <div class="sec-title">اہم واقعات</div>
+            <div class="sec-line"></div>
+          </div>
+          <div class="timeline" id="timeline"></div>
+        </div>
+
+        <div id="photosSection">
+          <div class="section-head">
+            <div class="sec-title">تاریخی تصاویر</div>
+            <div class="sec-line"></div>
+          </div>
+          <div class="gallery" id="gallery"></div>
+          <div class="note" id="photosNote">تصاویر ملنے پر یہاں شامل کی جائیں گی۔</div>
+        </div>
+
+        <div id="attachSection" style="display:none">
+          <div class="section-head">
+            <div class="sec-title">منسلک دستاویزات</div>
+            <div class="sec-line"></div>
+          </div>
+          <div id="attachList"></div>
+        </div>
+      </div>
+
+      <!-- ============ READER VIEW ============ -->
+      <div class="reader-view hidden" id="readerView">
+        <div class="reader-toolbar">
+          <button class="reader-back" id="btnToc">&#8592; تمام ابواب</button>
+          <div class="reader-tools">
+            <button class="tool-btn" id="btnFontDown" title="حروف چھوٹے کریں">A−</button>
+            <button class="tool-btn" id="btnFontUp" title="حروف بڑے کریں">A+</button>
+            <button class="tool-btn" id="btnBookmark" title="نشان لگائیں">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linejoin="round"><path d="M6,3 L18,3 L18,21 L12,16 L6,21 Z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="reader-progress"><div class="reader-progress-fill" id="progressFill"></div></div>
+        <div class="find-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#C9A653" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5,16.5 L21,21"/></svg>
+          <input id="findInput" type="search" placeholder="اس باب میں تلاش کریں…" aria-label="متن میں تلاش">
+          <div class="find-nav">
+            <span class="find-count" id="findCount">0 / 0</span>
+            <button class="find-btn" id="findPrev" title="پچھلا" disabled>&#8593;</button>
+            <button class="find-btn" id="findNext" title="اگلا" disabled>&#8595;</button>
+          </div>
+        </div>
+        <h2 class="reader-title" id="readerTitle"></h2>
+        <div class="reader-body" id="readerBody"></div>
+      </div>
+
+    </main>
+
+    <div class="dl-manager hidden" id="dlManager">
+      <div class="dl-head">
+        <div class="dl-title">ڈاؤن لوڈز</div>
+        <button class="dl-clear" id="dlClear" title="صاف کریں">✕</button>
+      </div>
+      <a class="dl-all-link" href="../downloads.html" style="display:block;font-family:'Nastaliq',serif;font-size:20px;line-height:1.9;color:#E7CC86;text-decoration:underline;text-underline-offset:4px;">تمام ڈاؤن لوڈز دیکھیں</a>
+      <div id="dlEntries"></div>
+    </div>
+
+    <div class="footer">
+      <div class="rule"></div>
+      <div class="name">Meem Online Academy</div>
+    </div>
+
+  </div>
+
+<script src="../assets/js/downloads-store.js"></script>
+<script>
+/* ============================================================
+   سوانح حیات — ڈیٹا کی شکلیں (تمام فہرستیں ابھی خالی ہیں)
+   مستند مواد ملنے پر نیچے دی گئی شکلوں میں یہاں شامل کریں —
+   کوئی جعلی مواد نہیں بنایا جاتا۔
+
+   CHAPTERS — سوانح کے ابواب:
+     { id: 1,
+       title: "باب کا عنوان",
+       body: "مکمل متن — پیراگراف خالی سطر سے الگ کریں۔\n\nدوسرا پیراگراف…" }
+
+   EVENTS — زندگی کے اہم واقعات (ٹائم لائن):
+     { date: "1945",
+       title: "واقعے کا عنوان",
+       text: "واقعے کی مختصر تفصیل" }
+
+   PHOTOS — تاریخی تصاویر:
+     { src: "photos/photo-01.jpg",
+       caption: "تصویر کی وضاحت" }
+
+   ATTACHMENTS — منسلک پی ڈی ایف دستاویزات:
+     { id: 1,
+       title: "دستاویز کا عنوان",
+       pdf: "pdfs/document.pdf",
+       size: "2.4 MB" }
+
+   انضمام (integration):
+     window.MaktabaSection = { section: 'biography', setItems }
+     setItems({ chapters, events, photos, attachments }) — چاروں
+     فہرستیں دے کر صفحہ دوبارہ رینڈر کر دیں۔ کوئی API کال نہیں ہوتی۔
+   ============================================================ */
+const CHAPTERS = [];
+const EVENTS = [];
+const PHOTOS = [];
+const ATTACHMENTS = [];
+
+const listEl = document.getElementById('list');
+const searchWrap = document.getElementById('searchWrap');
+const searchInput = document.getElementById('searchInput');
+const tocView = document.getElementById('tocView');
+const readerView = document.getElementById('readerView');
+const chapterCardsEl = document.getElementById('chapterCards');
+const tocEmpty = document.getElementById('tocEmpty');
+const timelineSection = document.getElementById('timelineSection');
+const timelineEl = document.getElementById('timeline');
+const photosSection = document.getElementById('photosSection');
+const galleryEl = document.getElementById('gallery');
+const photosNote = document.getElementById('photosNote');
+const attachSection = document.getElementById('attachSection');
+const attachListEl = document.getElementById('attachList');
+const readerTitle = document.getElementById('readerTitle');
+const readerBody = document.getElementById('readerBody');
+const progressFill = document.getElementById('progressFill');
+const findInput = document.getElementById('findInput');
+const findCount = document.getElementById('findCount');
+const findPrev = document.getElementById('findPrev');
+const findNext = document.getElementById('findNext');
+const btnToc = document.getElementById('btnToc');
+const btnFontDown = document.getElementById('btnFontDown');
+const btnFontUp = document.getElementById('btnFontUp');
+const btnBookmark = document.getElementById('btnBookmark');
+
+/* ---------- helpers ---------- */
+function esc(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function escRe(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/* ---------- bookmarks (localStorage) ---------- */
+const BM_KEY = 'maktaba_bio_bookmarks_v1';
+function readBookmarks() {
+  try { return JSON.parse(localStorage.getItem(BM_KEY) || '{}'); } catch (e) { return {}; }
+}
+function isBookmarked(id) { return !!readBookmarks()[id]; }
+function toggleBookmark(id) {
+  const b = readBookmarks();
+  if (b[id]) delete b[id]; else b[id] = true;
+  try { localStorage.setItem(BM_KEY, JSON.stringify(b)); } catch (e) { /* ignore */ }
+  return !!b[id];
+}
+
+/* ---------- font size (localStorage) ---------- */
+const FONT_KEY = 'maktaba_bio_font_size_idx';
+const FONT_SIZES = [22, 24, 26, 28, 30, 32];
+let fontIdx = 2;
+try {
+  const saved = parseInt(localStorage.getItem(FONT_KEY) || '2', 10);
+  if (!isNaN(saved) && saved >= 0 && saved < FONT_SIZES.length) fontIdx = saved;
+} catch (e) { /* ignore */ }
+function applyFontSize() {
+  readerBody.style.fontSize = FONT_SIZES[fontIdx] + 'px';
+  btnFontDown.disabled = fontIdx === 0;
+  btnFontUp.disabled = fontIdx === FONT_SIZES.length - 1;
+}
+function saveFontSize() {
+  try { localStorage.setItem(FONT_KEY, String(fontIdx)); } catch (e) { /* ignore */ }
+}
+btnFontDown.addEventListener('click', () => { if (fontIdx > 0) { fontIdx--; applyFontSize(); saveFontSize(); } });
+btnFontUp.addEventListener('click', () => { if (fontIdx < FONT_SIZES.length - 1) { fontIdx++; applyFontSize(); saveFontSize(); } });
+
+/* ---------- TOC rendering ---------- */
+function renderToc(query) {
+  const q = (query || '').trim();
+  const items = CHAPTERS.filter(ch => !q || ch.title.includes(q) || (ch.body || '').includes(q));
+  chapterCardsEl.innerHTML = '';
+  if (items.length === 0) {
+    tocEmpty.style.display = 'flex';
+    if (CHAPTERS.length === 0) {
+      tocEmpty.querySelector('.empty-title').textContent = 'سوانح حیات کا مواد جلد شامل کیا جائے گا';
+      tocEmpty.querySelector('.empty-sub').textContent = 'مستند سوانح اور دستاویزات ملنے پر یہاں شامل کی جائیں گی۔';
+    } else {
+      tocEmpty.querySelector('.empty-title').textContent = 'تلاش کے مطابق کچھ نہیں ملا';
+      tocEmpty.querySelector('.empty-sub').textContent = 'دوسرا لفظ آزمائیں۔';
+    }
+  } else {
+    tocEmpty.style.display = 'none';
+    items.forEach((ch, i) => {
+      const card = document.createElement('div');
+      card.className = 'chapter-card';
+      const idx = CHAPTERS.indexOf(ch) + 1;
+      const paras = (ch.body || '').split(/\n\s*\n/).filter(p => p.trim()).length;
+      card.innerHTML =
+        '<div class="chapter-num">' + idx + '</div>' +
+        '<div class="chapter-main">' +
+          '<div class="chapter-title">' + esc(ch.title) + '</div>' +
+          (paras ? '<div class="chapter-sub">' + paras + ' پیراگراف</div>' : '') +
+        '</div>' +
+        (isBookmarked(ch.id) ? '<span class="chapter-bm" title="نشان زدہ">★</span>' : '') +
+        '<span class="chapter-chev">‹</span>';
+      card.addEventListener('click', () => openChapter(ch.id));
+      chapterCardsEl.appendChild(card);
+    });
+  }
+  renderTimeline();
+  renderPhotos();
+  renderAttachments();
+}
+
+function renderTimeline() {
+  if (EVENTS.length === 0) { timelineSection.style.display = 'none'; return; }
+  timelineSection.style.display = '';
+  timelineEl.innerHTML = '';
+  EVENTS.forEach(ev => {
+    const el = document.createElement('div');
+    el.className = 'event';
+    el.innerHTML =
+      (ev.date ? '<div class="event-date">' + esc(ev.date) + '</div>' : '') +
+      '<div class="event-title">' + esc(ev.title) + '</div>' +
+      (ev.text ? '<div class="event-text">' + esc(ev.text) + '</div>' : '');
+    timelineEl.appendChild(el);
+  });
+}
+
+function renderPhotos() {
+  galleryEl.innerHTML = '';
+  if (PHOTOS.length === 0) {
+    photosNote.style.display = '';
+    return;
+  }
+  photosNote.style.display = 'none';
+  PHOTOS.forEach(ph => {
+    const card = document.createElement('figure');
+    card.className = 'photo-card';
+    card.innerHTML =
+      '<img src="' + esc(ph.src) + '" alt="' + esc(ph.caption || '') + '" loading="lazy">' +
+      (ph.caption ? '<figcaption class="photo-cap">' + esc(ph.caption) + '</figcaption>' : '');
+    galleryEl.appendChild(card);
+  });
+}
+
+function renderAttachments() {
+  if (ATTACHMENTS.length === 0) { attachSection.style.display = 'none'; return; }
+  attachSection.style.display = '';
+  attachListEl.innerHTML = '';
+  ATTACHMENTS.forEach(att => {
+    const card = document.createElement('div');
+    card.className = 'attach-card';
+    /* "آن لائن پڑھیں" book-reader.html میں PDF کھولتا ہے
+       (?src=<encoded pdf url>) — براہِ راست لنک نہیں۔ */
+    const readHref = 'book-reader.html?src=' + encodeURIComponent(att.pdf);
+    card.innerHTML =
+      '<div class="attach-top">' +
+        '<div class="attach-icon">PDF</div>' +
+        '<div class="attach-main">' +
+          '<div class="attach-title">' + esc(att.title) + '</div>' +
+          (att.size ? '<div class="attach-meta">' + esc(att.size) + '</div>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="attach-actions">' +
+        '<a class="attach-btn primary" href="' + esc(readHref) + '" target="_blank" rel="noopener">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2,4 C6,2 10,2 12,4 C14,2 18,2 22,4 L22,20 C18,18 14,18 12,20 C10,18 6,18 2,20 Z"/><path d="M12,4 L12,20"/></svg>' +
+          'آن لائن پڑھیں' +
+        '</a>' +
+        '<button class="attach-btn dl-btn">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="#E7CC86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12,3 L12,15"/><path d="M6,11 L12,17 L18,11"/><path d="M4,21 L20,21"/></svg>' +
+          'پی ڈی ایف ڈاؤن لوڈ کریں' +
+        '</button>' +
+      '</div>';
+    card.querySelector('.dl-btn').addEventListener('click', e => downloadAttachment(att, e.currentTarget));
+    attachListEl.appendChild(card);
+  });
+}
+
+/* ---------- reader ---------- */
+let currentChapter = null;
+let matches = [];
+let matchIdx = -1;
+
+function openChapter(id) {
+  const ch = CHAPTERS.find(c => c.id === id);
+  if (!ch) return;
+  currentChapter = ch;
+  readerTitle.textContent = ch.title;
+  findInput.value = '';
+  renderReaderBody('');
+  updateBookmarkBtn();
+  tocView.classList.add('hidden');
+  readerView.classList.remove('hidden');
+  searchWrap.classList.add('hidden');
+  listEl.scrollTop = 0;
+  updateProgress();
+}
+
+function showToc() {
+  currentChapter = null;
+  readerView.classList.add('hidden');
+  tocView.classList.remove('hidden');
+  searchWrap.classList.remove('hidden');
+  renderToc(searchInput.value);
+  listEl.scrollTop = 0;
+}
+btnToc.addEventListener('click', showToc);
+
+function updateBookmarkBtn() {
+  if (!currentChapter) return;
+  const on = isBookmarked(currentChapter.id);
+  btnBookmark.classList.toggle('active', on);
+  btnBookmark.querySelector('svg').setAttribute('fill', on ? '#E7CC86' : 'none');
+}
+btnBookmark.addEventListener('click', () => {
+  if (!currentChapter) return;
+  toggleBookmark(currentChapter.id);
+  updateBookmarkBtn();
+});
+
+function renderReaderBody(query) {
+  if (!currentChapter) return;
+  const q = (query || '').trim();
+  const paras = (currentChapter.body || '').split(/\n\s*\n/).filter(p => p.trim());
+  readerBody.innerHTML = paras.map(p => {
+    let html = esc(p);
+    if (q) {
+      html = html.replace(new RegExp(escRe(esc(q)), 'g'), '<mark>$&</mark>');
+    }
+    return '<p>' + html + '</p>';
+  }).join('');
+  matches = Array.from(readerBody.querySelectorAll('mark'));
+  matchIdx = matches.length ? 0 : -1;
+  updateFindUI(false);
+}
+
+function updateFindUI(scroll) {
+  const total = matches.length;
+  findCount.textContent = total ? (matchIdx + 1) + ' / ' + total : '0 / 0';
+  findPrev.disabled = total === 0;
+  findNext.disabled = total === 0;
+  matches.forEach((m, i) => m.classList.toggle('current', i === matchIdx));
+  if (scroll && matchIdx >= 0 && matches[matchIdx]) {
+    matches[matchIdx].scrollIntoView({ block: 'center' });
+  }
+}
+
+findInput.addEventListener('input', () => {
+  renderReaderBody(findInput.value);
+  if (matches.length) updateFindUI(true);
+});
+findNext.addEventListener('click', () => {
+  if (!matches.length) return;
+  matchIdx = (matchIdx + 1) % matches.length;
+  updateFindUI(true);
+});
+findPrev.addEventListener('click', () => {
+  if (!matches.length) return;
+  matchIdx = (matchIdx - 1 + matches.length) % matches.length;
+  updateFindUI(true);
+});
+
+/* reading progress: .list scroll while reader is open */
+function updateProgress() {
+  if (readerView.classList.contains('hidden')) { progressFill.style.width = '0%'; return; }
+  const max = listEl.scrollHeight - listEl.clientHeight;
+  const pct = max > 0 ? Math.min(100, Math.round(listEl.scrollTop / max * 100)) : 100;
+  progressFill.style.width = pct + '%';
+}
+listEl.addEventListener('scroll', updateProgress, { passive: true });
+
+/* ---------- download manager (audio page pattern) ---------- */
+const dlManager = document.getElementById('dlManager');
+const dlEntries = document.getElementById('dlEntries');
+const dlClear = document.getElementById('dlClear');
+const downloads = new Map(); /* id -> { att, status, received, total, controller, blobUrl } */
+
+function showManager() { dlManager.classList.remove('hidden'); }
+function hideManagerIfEmpty() { if (downloads.size === 0) dlManager.classList.add('hidden'); }
+
+function recordStore(att, status, patch) {
+  if (!window.MaktabaDownloads) return;
+  const item = { id: att.id, title: att.title, src: att.pdf, size: att.size };
+  if (status === 'downloading') window.MaktabaDownloads.record('biography', item, 'downloading');
+  else if (status) window.MaktabaDownloads.update('biography', att.id, Object.assign({ status: status }, patch || {}));
+  else if (patch) window.MaktabaDownloads.update('biography', att.id, patch);
+}
+
+function renderDlEntry(id) {
+  const d = downloads.get(id);
+  if (!d) return;
+  let el = dlEntries.querySelector('[data-dl="' + id + '"]');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'dl-entry';
+    el.dataset.dl = id;
+    el.innerHTML =
+      '<div class="dl-row">' +
+        '<div class="dl-name">' + esc(d.att.title) + '</div>' +
+        '<span class="dl-pct">0٪</span>' +
+        '<span class="dl-status">جاری ہے…</span>' +
+        '<button class="dl-btn" title="منسوخ کریں">✕</button>' +
+      '</div>' +
+      '<div class="dl-bar"><div class="dl-fill"></div></div>';
+    dlEntries.appendChild(el);
+  }
+  const pct = d.total ? Math.round(d.received / d.total * 100) : 0;
+  const fill = el.querySelector('.dl-fill');
+  const pctEl = el.querySelector('.dl-pct');
+  const statusEl = el.querySelector('.dl-status');
+  const btn = el.querySelector('.dl-btn');
+  if (d.status === 'downloading') {
+    fill.style.width = (d.total ? pct : 0) + '%';
+    pctEl.textContent = d.total ? pct + '٪' : '…';
+    statusEl.textContent = 'جاری ہے…';
+    btn.textContent = '✕';
+    btn.title = 'منسوخ کریں';
+    btn.onclick = () => cancelDownload(id);
+  } else if (d.status === 'done') {
+    fill.style.width = '100%';
+    pctEl.textContent = '100٪';
+    statusEl.textContent = d.viaBrowser ? 'براؤزر سے محفوظ ہو رہا ہے' : 'مکمل';
+    el.classList.remove('failed');
+    btn.textContent = '✕';
+    btn.title = 'ہٹائیں';
+    btn.onclick = () => { downloads.delete(id); el.remove(); hideManagerIfEmpty(); };
+  } else if (d.status === 'failed') {
+    el.classList.add('failed');
+    statusEl.textContent = 'ناکام — دوبارہ کوشش کریں';
+    btn.textContent = '↻';
+    btn.title = 'دوبارہ کوشش کریں';
+    btn.onclick = () => { downloads.delete(id); el.remove(); hideManagerIfEmpty(); downloadAttachment(d.att, null); };
+  }
+}
+
+function cancelDownload(id) {
+  const d = downloads.get(id);
+  if (d && d.controller) d.controller.abort();
+}
+
+dlClear.addEventListener('click', () => {
+  for (const [id, d] of [...downloads]) {
+    if (d.status !== 'downloading') {
+      downloads.delete(id);
+      const el = dlEntries.querySelector('[data-dl="' + id + '"]');
+      if (el) el.remove();
+    }
+  }
+  hideManagerIfEmpty();
+});
+
+async function downloadAttachment(att, btn) {
+  const existing = downloads.get(att.id);
+  if (existing && existing.status === 'downloading') return;
+  if (existing && existing.status === 'done' && existing.blobUrl) {
+    const a = document.createElement('a');
+    a.href = existing.blobUrl;
+    a.download = (att.title || 'document') + '.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return;
+  }
+  const original = btn ? btn.innerHTML : '';
+  const controller = new AbortController();
+  downloads.set(att.id, { att, status: 'downloading', received: 0, total: 0, controller, blobUrl: null });
+  showManager();
+  renderDlEntry(att.id);
+  recordStore(att, 'downloading');
+  const setBtn = t => { if (btn) btn.textContent = t; };
+  try {
+    const res = await fetch(att.pdf, { signal: controller.signal });
+    if (!res.ok) throw new Error('fetch failed');
+    const total = parseInt(res.headers.get('content-length') || '0', 10);
+    const d = downloads.get(att.id);
+    d.total = total;
+    const reader = res.body.getReader();
+    const chunks = [];
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      d.received += value.length;
+      setBtn(total ? Math.round(d.received / total * 100) + '٪' : '…');
+      renderDlEntry(att.id);
+      recordStore(att, null, { progress: total ? Math.round(d.received / total * 100) : 0 });
+    }
+    const blob = new Blob(chunks, { type: 'application/pdf' });
+    d.blobUrl = URL.createObjectURL(blob);
+    d.status = 'done';
+    renderDlEntry(att.id);
+    recordStore(att, 'done', { progress: 100 });
+    const a = document.createElement('a');
+    a.href = d.blobUrl;
+    a.download = (att.title || 'document') + '.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (e) {
+    const d = downloads.get(att.id);
+    if (e && e.name === 'AbortError') {
+      downloads.delete(att.id);
+      const el = dlEntries.querySelector('[data-dl="' + att.id + '"]');
+      if (el) el.remove();
+      hideManagerIfEmpty();
+    } else if (d) {
+      /* fetch is blocked for local file:// previews; a raw anchor click can
+         navigate away there, so the direct link is only used for http(s) URLs. */
+      if (/^(https?:|blob:)/i.test(att.pdf)) {
+        const a = document.createElement('a');
+        a.href = att.pdf;
+        a.download = (att.title || 'document') + '.pdf';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        d.status = 'done';
+        d.viaBrowser = true;
+        d.total = Math.max(d.received, 1);
+        d.received = d.total;
+        renderDlEntry(att.id);
+        recordStore(att, 'done', { progress: 100 });
+      } else {
+        d.status = 'failed';
+        renderDlEntry(att.id);
+        recordStore(att, 'failed');
+      }
+    }
+  }
+  if (btn) btn.innerHTML = original;
+}
+
+/* ---------- TOC search ---------- */
+searchInput.addEventListener('input', () => renderToc(searchInput.value));
+
+/* ---------- integration hook ---------- */
+window.MaktabaSection = {
+  section: 'biography',
+  setItems: function (items) {
+    items = items || {};
+    if (Array.isArray(items.chapters)) { CHAPTERS.length = 0; CHAPTERS.push.apply(CHAPTERS, items.chapters); }
+    if (Array.isArray(items.events)) { EVENTS.length = 0; EVENTS.push.apply(EVENTS, items.events); }
+    if (Array.isArray(items.photos)) { PHOTOS.length = 0; PHOTOS.push.apply(PHOTOS, items.photos); }
+    if (Array.isArray(items.attachments)) { ATTACHMENTS.length = 0; ATTACHMENTS.push.apply(ATTACHMENTS, items.attachments); }
+    showToc();
+    return { chapters: CHAPTERS.length, events: EVENTS.length, photos: PHOTOS.length, attachments: ATTACHMENTS.length };
+  }
+};
+
+applyFontSize();
+renderToc('');
+</script>
+<script src="../assets/js/api.js"></script>
+</body>
+</html>
