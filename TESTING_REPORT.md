@@ -688,3 +688,48 @@ account/credentials yet); the R2 backend is covered by stubbed pytest
 
 **Not run:** tests 10 and 12 (reasons in the table). No commit or push
 was made in this task; APK was not rebuilt.
+
+## 19. Live R2 verification + test fix — 2026-12-07
+
+**Live R2 verification (2026-12-07 ~12:15 PKT, reported in chat):**
+bucket `maktabah-al-irshad` (owner-created) + bucket-scoped Object Read
+& Write token; credentials saved to `backend/.env` (`STORAGE_BACKEND=r2`,
+mode 600, git-ignored); Neon stays the database. **9 PASS, 1 FAIL,
+1 NOT RUN:** API on R2 PASS (`/health` `{"status":"ok","db":"ok"}` via
+Neon tunnel); upload + folder structure PASS (4 files, SHA-256 matched);
+read/download/streaming/seeking PASS (200, 206 incl. suffix ranges, 416);
+PDF/audio/video playback PASS (correct Content-Type + Range); public
+endpoints PASS (temp records, then deleted, sections back to 0);
+deletion PASS (404 after delete, bucket 0 objects); restart persistence
+PASS (identical SHA-256 after API restart); storage limits PASS (0 bytes
+of 10 GB used; 413 guard proven with simulated-full bucket, wired into
+both upload paths); cleanup PASS (bucket 0 objects, Neon 9 tables 0 rows).
+NOT RUN: bucket admin-config read — the bucket-scoped token correctly
+returns `AccessDenied` for admin operations, which itself confirms the
+minimal scope. No paid feature enabled.
+
+**The 1 FAIL — backend pytest 90 passed, 5 failed:** the 5 failures
+(`test_bulk_audio_creates_draft_item`,
+`test_bulk_books_preserves_subfolders`,
+`test_delete_unused_file_removes_disk_and_row`,
+`test_replace_file_keeps_id_and_link`,
+`test_admin_stats_storage_block_local`) each asserted a file on local
+disk or `backend == "local"` while the backend was `r2`. The uploads
+themselves succeeded (201, stored, correct DB rows); re-running those 5
+with `STORAGE_BACKEND=local` gave 5 passed. R2 behaviour was proven
+live by the checks above, so this was a hard-coded local-storage
+assumption in the tests, not an R2 defect.
+
+**Fix (2026-12-07 ~17:30 PKT):** the 5 tests now check files through
+the storage layer (`get_storage().exists()` / `.head()`, keys via
+`logical_to_key()`), so they pass on either backend; the stats test is
+renamed `test_admin_stats_storage_block` and asserts the block is
+consistent with the configured backend (local: no limit; r2: 10 GB
+limit, flags follow the percentage). The bulk-upload module teardown
+also deletes its own run-unique (S-suffixed) objects through the
+storage layer, so R2 test files no longer accumulate. **Verified:
+95 passed, 0 failed with `STORAGE_BACKEND=local`** (full suite, 54 s).
+Live-R2 suite run still pending — it must run from a normal session:
+this session's sandbox blocks outbound PUT/POST (GET 200, PUT/POST
+403), so the R2-write tests cannot execute here. Not yet committed or
+pushed.

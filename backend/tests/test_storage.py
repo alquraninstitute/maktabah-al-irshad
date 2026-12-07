@@ -303,14 +303,25 @@ def test_storage_cap_warning_and_full(client, admin_headers, r2_stub):
     assert "Storage is full" in r.text
 
 
-def test_admin_stats_storage_block_local(client, admin_headers):
+def test_admin_stats_storage_block(client, admin_headers):
+    """Stats storage block is consistent with the configured backend
+    (local disk or R2) instead of assuming local."""
+    from app.config import settings
+
     s = client.get("/api/v1/admin/stats", headers=admin_headers)
     assert s.status_code == 200, s.text
     st = s.json()["storage"]
-    assert st["backend"] == "local"
+    assert st["backend"] == settings.STORAGE_BACKEND
     assert isinstance(st["used_bytes"], int) and st["used_bytes"] >= 0
-    assert st["limit_bytes"] is None
-    assert st["warning"] is False and st["full"] is False
+    if settings.STORAGE_BACKEND == "local":
+        assert st["limit_bytes"] is None
+        assert st["used_percent"] is None
+        assert st["warning"] is False and st["full"] is False
+    else:  # r2: 10 GB free allowance, flags follow the percentage
+        assert st["limit_bytes"] == 10 * GB
+        assert st["used_percent"] == round(st["used_bytes"] / (10 * GB) * 100, 1)
+        assert st["warning"] is (st["used_percent"] >= 80)
+        assert st["full"] is (st["used_percent"] >= 100)
 
 
 def test_admin_manifest_endpoint(client, admin_headers):

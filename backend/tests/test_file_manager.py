@@ -102,20 +102,21 @@ def test_file_get_404_and_forbidden(client, admin_headers, reader_headers):
 
 
 def test_delete_unused_file_removes_disk_and_row(client, admin_headers):
-    from app.config import settings
+    from app.storage import get_storage, logical_to_key
 
     r = client.post("/api/v1/uploads", headers=admin_headers,
                     files={"file": (f"del-{S}.mp3",
                                     io.BytesIO(_content(f"del-{S}")),
                                     "audio/mpeg")},
                     data={"type": "audio"})
-    stored_path = settings.UPLOAD_DIR / "audio" / r.json()["filename"]
-    assert stored_path.is_file()
+    assert r.status_code == 201, r.text
+    key = logical_to_key(r.json()["file_path"])
+    assert get_storage().exists(key)
     row = client.get("/api/v1/admin/files", headers=admin_headers,
                      params={"search": r.json()["filename"]}).json()["items"][0]
     assert client.delete(f"/api/v1/admin/files/{row['id']}",
                          headers=admin_headers).status_code == 200
-    assert not stored_path.exists()
+    assert not get_storage().exists(key)
     assert client.get(f"/api/v1/admin/files/{row['id']}",
                       headers=admin_headers).status_code == 404
 
@@ -154,11 +155,12 @@ def test_delete_published_linked_file_blocked_then_forced(
 
 
 def test_replace_file_keeps_id_and_link(client, admin_headers):
-    from app.config import settings
+    from app.storage import get_storage, logical_to_key
 
     res = _bulk_audio(client, admin_headers, f"repl-{S}")
-    old_disk = settings.UPLOAD_DIR / "audio" / res["original_path"]
-    assert old_disk.is_file()
+    store = get_storage()
+    old_key = f"audio/{res['original_path']}"
+    assert store.exists(old_key)
     r = client.post(f"/api/v1/admin/files/{res['file_id']}/replace",
                     headers=admin_headers,
                     files={"file": (f"repl2-{S}.mp3",
@@ -170,11 +172,12 @@ def test_replace_file_keeps_id_and_link(client, admin_headers):
     assert body["linked_id"] == res["content_id"]
     assert body["sha256"] != res["sha256"]
     assert body["original_path"] == f"repl2-{S}.mp3"
-    assert not old_disk.exists()
-    assert (settings.UPLOAD_DIR / "audio" / f"repl2-{S}.mp3").is_file()
+    assert not store.exists(old_key)
+    assert store.exists(f"audio/repl2-{S}.mp3")
     item = client.get(f"/api/v1/admin/audio/{res['content_id']}",
                       headers=admin_headers).json()
     assert item["file_path"] == f"uploads/audio/repl2-{S}.mp3"
+    assert store.exists(logical_to_key(item["file_path"]))
 
 
 def test_replace_with_duplicate_content_rejected(client, admin_headers):

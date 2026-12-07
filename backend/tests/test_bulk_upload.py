@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from app.config import settings
+from app.storage import get_storage, logical_to_key
 
 S = uuid.uuid4().hex[:8]
 
@@ -72,8 +73,12 @@ def test_bulk_audio_creates_draft_item(client, admin_headers):
     assert item["file_path"] == f"uploads/audio/dars1-{S}.mp3"
     pub = client.get("/api/v1/audio", params={"q": f"dars1-{S}"}).json()
     assert pub["total"] == 0
-    # File is on disk and registered in the file manager.
-    assert (settings.UPLOAD_DIR / "audio" / f"dars1-{S}.mp3").is_file()
+    # File exists in the configured storage backend (local disk or R2),
+    # with the right size, and is registered in the file manager.
+    store = get_storage()
+    key = logical_to_key(item["file_path"])
+    assert store.exists(key)
+    assert store.head(key).size == len(_content(f"dars1-{S}"))
     f = client.get(f"/api/v1/admin/files/{res['file_id']}",
                    headers=admin_headers).json()
     assert f["section"] == "audio" and f["linked_type"] == "audio"
@@ -89,7 +94,12 @@ def test_bulk_books_preserves_subfolders(client, admin_headers):
     assert res["status"] == "stored"
     assert res["original_path"] == f"Vol-1/kitab-{S}.pdf"
     assert res["content_type"] == "book"
-    assert (settings.UPLOAD_DIR / "books" / "Vol-1" / f"kitab-{S}.pdf").is_file()
+    # File exists in the configured storage backend (local disk or R2),
+    # under its preserved subfolder key, with the right size.
+    store = get_storage()
+    key = "books/Vol-1/kitab-{}.pdf".format(S)
+    assert store.exists(key)
+    assert store.head(key).size == len(PDF)
     book = client.get(f"/api/v1/admin/books/{res['content_id']}",
                       headers=admin_headers).json()
     assert book["title"] == f"kitab-{S}" and book["status"] == "draft"
@@ -247,3 +257,13 @@ def _cleanup_bulk_dirs():
             for sub in sorted(d.rglob("*"), reverse=True):
                 if sub.is_dir() and not any(sub.iterdir()):
                     sub.rmdir()
+    # Same cleanup through the storage layer, so files uploaded to R2
+    # (which never touch local disk) are removed too. Only this run's
+    # unique S-suffixed keys are deleted.
+    try:
+        store = get_storage()
+        for obj in store.list_objects():
+            if S in obj.key:
+                store.delete(obj.key)
+    except Exception:  # noqa: BLE001 - teardown must not fail the module
+        pass
