@@ -187,6 +187,35 @@ SECTIONS: set[str] = set(SECTION_UPLOAD_TYPES)
 SECTION_DIRS: dict[str, str] = {s: s for s in SECTIONS}
 
 
+def resolve_stored_rel(section: str, rel_path: str) -> str:
+    """True logical path ('uploads/<dir>/<rel>') of a file-manager row.
+
+    Bulk-uploaded rows live at uploads/<section>/<rel_path>. Single-uploaded
+    rows (POST /api/v1/uploads) live at uploads/<upload_type>/<filename>,
+    where the upload type (book_pdf, article_pdf, cover, ...) differs from
+    the content section recorded on the row (books, articles, ...). Probe
+    the candidate locations and return the one that exists; fall back to
+    the section path when none exists (storage delete is idempotent, so a
+    missing file must not block deleting the row).
+    """
+    rel = (rel_path or "").lstrip("/")
+    candidates = [f"{section}/{rel}"]
+    for upload_type in SECTION_UPLOAD_TYPES.get(section, []):
+        if upload_type != section:
+            candidates.append(f"{upload_type}/{rel}")
+    if section == "books":
+        # Covers are single-upload only (no bulk section type).
+        candidates.append(f"cover/{rel}")
+    storage = get_storage()
+    for key in candidates:
+        try:
+            if storage.exists(key):
+                return f"uploads/{key}"
+        except Exception:
+            continue
+    return f"uploads/{candidates[0]}"
+
+
 def validate_file_for_section(section: str, file: UploadFile) -> tuple[str, str, int]:
     """Validate an upload against a bulk section. Returns
     (upload_type, extension, max_bytes). Raises 400 if no type for the

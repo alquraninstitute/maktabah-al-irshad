@@ -81,12 +81,24 @@
   var TIMEOUT_MS = 8000;
 
   /* ---------- helpers ---------- */
+  /* Section folders (bulk uploads) are served at /media/files/<section>/...;
+     single-upload type folders at /media/<type>/... . A stored logical path
+     ('uploads/<dir>/...') maps to the route that actually serves it:
+     first segment a section -> /media/files/..., otherwise /media/... . */
+  var MEDIA_SECTIONS = { audio: 1, video: 1, books: 1, articles: 1, biography: 1, testimonials: 1 };
   function mediaUrl(path) {
     if (!path) return '';
     var p = String(path);
     if (/^https?:\/\//i.test(p) || p.indexOf('blob:') === 0 || p.indexOf('data:') === 0) return p;
-    if (p.indexOf('uploads/') === 0) return origin + '/media/' + p.slice('uploads/'.length);
+    if (p.indexOf('uploads/') === 0) {
+      var rest = p.slice('uploads/'.length);
+      var first = rest.split('/')[0];
+      if (MEDIA_SECTIONS[first]) return origin + '/media/files/' + rest;
+      return origin + '/media/' + rest;
+    }
     if (p.charAt(0) === '/') return origin + p;
+    var firstSeg = p.split('/')[0];
+    if (MEDIA_SECTIONS[firstSeg]) return origin + '/media/files/' + p;
     return origin + '/media/' + p;
   }
 

@@ -147,7 +147,18 @@ const fmtDuration = (s) => {
   const m = Math.floor(s / 60), sec = s % 60;
   return `${m}:${String(sec).padStart(2, "0")}`;
 };
-const mediaUrl = (p) => (p ? "/media/" + String(p).replace(/^uploads\//, "") : "");
+/* Section folders (bulk uploads) are served at /media/files/<section>/...;
+   single-upload type folders at /media/<type>/... . */
+const MEDIA_SECTIONS = new Set(["audio", "video", "books", "articles", "biography", "testimonials"]);
+const mediaUrl = (p) => {
+  if (!p) return "";
+  const s = String(p);
+  if (/^https?:\/\//i.test(s) || s.startsWith("blob:") || s.startsWith("data:")) return s;
+  if (s.startsWith("/")) return s;
+  const rest = s.replace(/^uploads\//, "");
+  const first = rest.split("/")[0];
+  return MEDIA_SECTIONS.has(first) ? `/media/files/${rest}` : `/media/${rest}`;
+};
 
 function toast(msg) {
   const t = $("#toast");

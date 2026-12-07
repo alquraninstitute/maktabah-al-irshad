@@ -38,8 +38,10 @@ from ..schemas import (
 )
 from ..uploads import (
     SECTIONS,
+    SECTION_UPLOAD_TYPES,
     finalize_upload,
     probe_duration,
+    resolve_stored_rel,
     safe_rel_path,
     stage_upload,
     validate_file_for_section,
@@ -67,9 +69,20 @@ def _stored_rel(section: str, rel_path: str) -> str:
     return f"uploads/{section}/{rel_path}"
 
 
+def _resolve_stored_rel(row: UploadedFile) -> str:
+    """True logical path ('uploads/<dir>/<rel>') of a file-manager row.
+
+    Shared resolver lives in uploads.py (bulk rows live under the section
+    dir, single-upload rows under the upload-type dir); see
+    resolve_stored_rel() there. Falls back to the section path when the
+    file exists in neither place.
+    """
+    return resolve_stored_rel(row.section, row.original_path or row.filename)
+
+
 def _storage_key(row: UploadedFile) -> str:
     """R2/local storage key for a file-manager row."""
-    return logical_to_key(_stored_rel(row.section, row.original_path))
+    return logical_to_key(_resolve_stored_rel(row))
 
 
 def _linked_row(db: Session, linked_type: str | None, linked_id: int | None):
@@ -84,6 +97,10 @@ def _linked_row(db: Session, linked_type: str | None, linked_id: int | None):
 def _enrich(db: Session, row: UploadedFile) -> UploadedFileOut:
     out = UploadedFileOut.model_validate(row, from_attributes=True)
     out.unused = row.linked_id is None
+    # Resolved logical path, so the admin UI can preview/download the
+    # file (single-upload rows live under the upload-type dir, bulk rows
+    # under the section dir — see resolve_stored_rel).
+    out.file_path = _resolve_stored_rel(row)
     linked = _linked_row(db, row.linked_type, row.linked_id)
     if linked is not None:
         out.linked_title = getattr(linked, "title", None) or getattr(
@@ -97,7 +114,7 @@ def _enrich(db: Session, row: UploadedFile) -> UploadedFileOut:
 def _clear_linked_path(db: Session, row: UploadedFile, linked) -> None:
     """Clear the file path on the linked content item so it no longer
     points at a deleted file."""
-    stored = _stored_rel(row.section, row.original_path)
+    stored = _resolve_stored_rel(row)
     _model, field = LINKED_MODELS.get(row.linked_type or "", (None, None))
     if field and linked is not None:
         if getattr(linked, field, None) == stored:
@@ -410,7 +427,7 @@ def replace_file(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Same content already stored as file {duplicate.id}",
         )
-    old_stored = _stored_rel(row.section, row.original_path)
+    old_stored = _resolve_stored_rel(row)
     old_dir = str(Path(row.original_path).parent)
     new_rel = safe_rel_path(
         f"{old_dir}/{file.filename}" if old_dir != "." else file.filename,

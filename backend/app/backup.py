@@ -37,6 +37,7 @@ def build_storage_manifest(db=None) -> dict:
     can be verified object by object. No paid service is involved.
     """
     from .storage import get_storage, key_to_logical
+    from .uploads import resolve_stored_rel
 
     storage = get_storage()
     objects = []
@@ -54,12 +55,16 @@ def build_storage_manifest(db=None) -> dict:
         from .models import UploadedFile
 
         for row in db.query(UploadedFile).order_by(UploadedFile.id).all():
+            # Resolve the true location: single-upload rows live under the
+            # upload-type dir (e.g. book_pdf), bulk rows under the section
+            # dir — deriving from the section alone flags false "missing"
+            # entries (see resolve_stored_rel).
             db_files.append({
                 "id": row.id,
                 "section": row.section,
                 "filename": row.filename,
                 "original_path": row.original_path,
-                "logical_path": f"uploads/{row.section}/{row.original_path}",
+                "logical_path": resolve_stored_rel(row.section, row.original_path),
                 "size_bytes": row.size_bytes,
                 "sha256": row.sha256,
                 "linked_type": row.linked_type,

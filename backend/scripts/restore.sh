@@ -2,9 +2,14 @@
 # Maktabah Al-Irshad — PostgreSQL restore.
 # Usage:  bash scripts/restore.sh [dump-file]
 #   With no argument, restores the latest backup in backend/backups/.
-#   The target database is DROPPED and recreated, then the dump is restored.
-#   Run setup.py afterwards if the schema_migrations table is missing
-#   (a pg_dump restore normally includes it).
+#   The target database itself is NEVER dropped: the app role has no
+#   CREATEDB privilege, so an earlier version that dropped the database
+#   first could destroy it and then fail to recreate it, leaving no
+#   database at all. Instead the public schema inside the database is
+#   dropped and recreated (works as the database owner), then the dump
+#   is restored into the empty schema. Run setup.py afterwards if the
+#   schema_migrations table is missing (a pg_dump restore normally
+#   includes it).
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="$(dirname "$SCRIPT_DIR")"
@@ -34,13 +39,15 @@ if [ -z "$DATABASE_URL" ]; then
   exit 1
 fi
 
-# Parse DB name + owner from the URL (postgresql://user:pass@host:port/dbname).
+# Parse DB name from the URL (postgresql://user:pass@host:port/dbname).
 DB_NAME="$(python3 -c "import sys, urllib.parse; print(urllib.parse.urlparse(sys.argv[1]).path.lstrip('/'))" "$DATABASE_URL")"
-DB_USER="$(python3 -c "import sys, urllib.parse; print(urllib.parse.urlparse(sys.argv[1]).username)" "$DATABASE_URL")"
-MAINT_URL="$(python3 -c "import sys, urllib.parse; u=urllib.parse.urlparse(sys.argv[1]); print(u._replace(path='/postgres').geturl())" "$DATABASE_URL")"
 
-echo "Restoring $DUMP into database '$DB_NAME' (dropping it first)..."
-psql "$MAINT_URL" -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$DB_NAME\";"
-psql "$MAINT_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$DB_NAME\" OWNER \"$DB_USER\";"
+# Pre-flight: fail BEFORE touching anything if we cannot connect or the
+# target database does not exist.
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -tAc "SELECT 1;" > /dev/null \
+  || { echo "ERROR: cannot connect to database '$DB_NAME'. Nothing was changed." >&2; exit 1; }
+
+echo "Restoring $DUMP into database '$DB_NAME' (replacing its public schema; the database itself is kept)..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
 pg_restore -d "$DATABASE_URL" --no-owner --no-privileges "$DUMP"
 echo "Restore complete: $DUMP -> $DB_NAME"

@@ -542,3 +542,149 @@ pytest flow above (no network); the live Render restart-persistence
 check (upload → restart service → re-download → same SHA-256) is
 documented in deploy/free-render/README.md and can only run after the
 user deploys — it has NOT been run yet.
+
+## 18. Phase 5 verification — 2026-12-07 (full re-run post R2-refactor + bug fixes)
+
+**Environment note:** a VM replacement had wiped `/var` before this
+run, so PostgreSQL was reinstalled from scratch, the role `maktaba`
+and DBs `maktaba_al_irshad` / `maktaba_al_irshad_test` recreated, and
+the API restarted per DEPLOYMENT.md §5. Consequence: the old database
+is gone, so the user's previous `mustafa` password is unrecoverable;
+the current `mustafa` row carries the random password `setup.py`
+generated at re-seed (never printed or stored). `mustafa` must set a
+new password before first login; no test logged in as `mustafa` — all
+login tests used temporary users created via `auth.hash_password` and
+deleted afterwards. Uploads baseline inventoried first:
+`regression/uploads-baseline-2026-12-07.txt` — **167 files** (the
+"54 orphans" figure in the brief is stale; end state must match these
+167 exactly).
+
+**The user's 12 tests** (PASS / FAIL / NOT RUN — unexecuted tests are
+never marked passed):
+
+| # | Test | Result | Evidence |
+|---|------|--------|----------|
+| 1 | Admin login | PASS | `regression/run-admin-final.js` 31/31 (API + UI login as temp admin; editor login works, Users nav hidden, editor API 403 on user management). One re-run scored 30/31 on a flaky 390px-overflow check, then 31/31 on immediate re-run with no code change (transient render timing). |
+| 2 | Folder upload | PASS | Same suite: folder upload step passed; bulk endpoint with `original_paths` preserves `Vol-1/...` paths (verified again in `regression/verify-fixes.py` V1). |
+| 3 | Multiple file upload | PASS | Same suite: bulk endpoint, 2 files, duplicates flagged. |
+| 4 | PDF upload + reading | PASS | `regression/media-check.js` 20/20: PDF upload 201 + SHA-256 match (`431a78a4…30f7`, 2 pages, 884 B), Range 206 + `application/pdf`, PDF.js renders canvas "1 / 2", no page errors. |
+| 5 | MP3 playback / seek / download | PASS | Same suite: MP3 (6 s tone, 24,877 B, SHA-256 `3867cce0…197e`) upload 201 + SHA, Range 206 exact bytes, duration 6, seek to 4 s → t≈4.52, download byte-identical. |
+| 6 | MP4 playback / download | PASS | Same suite: MP4 (6 s, 651,291 B, 640×360, SHA-256 `56378a82…503f5`) upload 201 + SHA, Range 206 exact, duration 6, seek to 4 s → t≈4.41, download identical. |
+| 7 | Publish → public section | PASS | `regression/publish-flow-check.js` 14/14: draft hidden from public API → publish → present in public API (audio) and on the public HTML page. Also re-verified for a bulk-uploaded book in `verify-fixes.py` V1 (published book in public API + `/media/files/books/Vol-1/…` serves 200, Range 206, byte-identical SHA `3a19d4d3…`). |
+| 8 | Edit + delete | PASS | Same suite: edit title visible publicly; delete 204 → gone from public API and file manager. `verify-fixes.py` V6: file-manager delete returns 200 and the physical file is removed from disk (no orphan). |
+| 9 | DB persistence (API restart) | PASS | Published temp audio item listed before restart; API stopped and restarted via `start_api.py`; still listed after; then deleted. Proves Postgres persistence, not in-memory. |
+| 10 | Persistence after a Render restart | NOT RUN | No live Render deployment and no user accounts exist yet. (Procedure is documented in `deploy/free-render/README.md`; it can only run after the user deploys.) |
+| 11 | Backup + restore | PASS (with one bug found and fixed — see below) | Backup dump `backend/backups/maktaba_al_irshad_20261207_063644.dump`, 36,805 B, 122 TOC entries, retention pruning kept 4. Restore into a scratch DB: all row counts identical, all 7 MD5 checksums identical. `restore.sh` itself FAILED (see bug B) — fixed and re-verified against a scratch target (exit 0, target DB still exists, rows match the dump source, audio MD5 `f5059ddd…` identical on both sides). Manifest: `storage-manifest-20261207_063737.json`, 46,059 B, 169 objects, 0 size mismatches. |
+| 12 | Android API connectivity | NOT RUN | Needs the live API URL + a rebuilt APK + a real phone; none exist yet. Install/test steps for later are in `deploy/APK-INSTALL-TEST.md`. |
+
+**Bugs found and fixed during this verification (code fixed, tests not weakened):**
+
+- **Bug A — file delete left an orphan on disk.** `backend/app/routers/files.py::_storage_key`
+  built `uploads/<section>/<filename>`, assuming section == storage
+  dir. True for bulk uploads, but single uploads (`POST /api/v1/uploads`)
+  store under the upload-type dir (`book_pdf`, `cover`, `article_pdf`…)
+  while the row records the content section (`books`, `articles`…).
+  Delete targeted a nonexistent path and silently no-opped (verified:
+  `DELETE …/files/{id}?force=true` returned 200, DB row gone, file
+  still on disk). Fixed with a shared resolver
+  `backend/app/uploads.py::resolve_stored_rel(section, rel_path)` that
+  probes the section dir, then the upload-type dirs from
+  `SECTION_UPLOAD_TYPES` (plus `cover` for books) via `storage.exists()`,
+  falling back to the section path; `files.py` delegates to it for
+  delete, `_clear_linked_path` and replace.
+- **Bug B — bulk-uploaded books/articles/biography/testimonials 404 in
+  the app.** Bulk uploads store under section dirs (`uploads/books/…`),
+  but both frontends built the URL as `/media/books/…`, which the API
+  rejects (proven: `GET /media/articles/<file>` → 404, while
+  `GET /media/files/articles/<file>` → 200). A bulk-uploaded book
+  published fine but its Read link was dead. Fixed: `mediaUrl` in
+  `assets/js/api.js` and `admin/admin.js` is now section-aware (first
+  segment after `uploads/` — section → `/media/files/<rest>`, else
+  → `/media/<rest>`; absolute/blob/data URLs pass through), verified
+  with node eval **10/10 cases each**, synced to
+  `android/app/src/main/assets/assets/js/api.js`; old-form
+  `/media/<type>/…` URLs still serve 200 (backward compatible).
+- **Bug C — single-upload rows mis-resolved + file-manager Download
+  never rendered.** `backend/app/backup.py` derived
+  `uploads/<section>/<original_path>` for the manifest (false
+  `missing_from_storage` for single-upload rows), and
+  `UploadedFileOut` carried no `file_path`/`url`, so the admin
+  file-manager Download button never rendered (`admin.js` line 1172).
+  Fixed: manifest now uses `resolve_stored_rel`; `UploadedFileOut`
+  gained `file_path: str | None` (enriched, not stored); `files.py`
+  `_enrich()` sets it.
+- **Bug D — `backend/scripts/restore.sh` destroyed its target.**
+  The script dropped the target database, then `CREATE DATABASE`
+  failed — the `maktaba` role lacks CREATEDB — leaving NO database at
+  all (verified on a byte-identical copy against a scratch target, never
+  against the live DB). Fixed: pre-flight connectivity check (fails
+  before touching anything) + `DROP SCHEMA public CASCADE; CREATE
+  SCHEMA public;` (works as DB owner, no CREATEDB needed) +
+  `pg_restore --no-owner --no-privileges`; no `DROP DATABASE` remains.
+  Re-verified against a scratch target as described in test 11 above.
+
+**Fix verification — `regression/verify-fixes.py` 22/22 PASS** (real API,
+temp user `verifyfix`, created and deleted; minimal 1-page PDFs built in
+Python, ffmpeg tone MP3; all temp data cleaned up): V1 bulk book
+(Vol-1 folder) publish → public API → `/media/files/books/…` 200 +
+Range 206 + byte-identical; V2 bulk article `/media/files/articles/…`
+206; V3 bulk MP3 `/media/files/audio/…` 200 + Range 206 exact bytes +
+old-form `/media/audio/…` still 200; V4 single book-PDF row carries
+resolved `file_path` (`uploads/book_pdf/…`) and serves 200; V5 manifest
+`missing_from_storage == []` with a single-upload row present; V6
+file-manager delete removes the physical file; V7 DB counts all 0
+except users=1 (`mustafa`) and uploads dir identical to the 167-file
+baseline.
+
+**Fresh-DB test (simulates Neon first boot): PASS.** Scratch Postgres
+DB, migrations 001/002/003 applied via `setup.py` with an env
+`DATABASE_URL` override (confirmed: env wins over `backend/.env` via
+`config.load_env` setdefault), all 12 tables present, admin user
+seeded (a fresh deploy seeds `admin` — `.env` has
+`ADMIN_USERNAME=admin`; the live dev DB's `mustafa` rename is a
+local-only step), idempotent re-run clean, scratch DB dropped.
+
+**Public suites (post R2-refactor, current code):** `run-public-integration.js`
+46/46; `run-ui-smoke.js` 25/25; `run-downloads-check.js` 5/5 — combined
+**76/76**. `run-regression.js` 38/40 — the 2 failures are documented
+pre-existing harness artifacts (nonexistent test PDF + 422 console
+error), not regressions.
+
+**Final backend pytest: 95 passed.** One transient: the first full run
+after the fixes showed 94 passed + 1 failed
+(`test_biography_chapter_photo_path_round_trip`); the test passed in
+isolation and the immediate full re-run was **95/95 with no code change
+in between**, so it is recorded as a transient order/state flake, not a
+regression (that test only round-trips a plain `photo_path` string and
+does not touch any code changed in this session). Known suite weakness:
+`conftest.py` does not isolate `UPLOAD_DIR`, so full-suite runs leave
+physical files in `backend/uploads/` — the 28 files left by the two
+final pytest runs (14 per run) were deleted and the uploads dir
+re-verified identical to the 167-file baseline.
+
+**Final state (verified 2026-12-07, after all cleanup):** dev DB row
+counts — audio 0, videos 0, books 0, book_volumes 0, articles 0,
+testimonials 0, biography_chapters 0, biography_attachments 0,
+uploaded_files 0, admin_activity 0, users 1 (`mustafa` only); public
+stats all 0; API health `{"status":"ok","db":"ok"}`; uploads dir
+identical to `regression/uploads-baseline-2026-12-07.txt` (167 files).
+No test files or demo content remain.
+
+**R2 integration — evidence in the source (local backend is the
+default; all verification above ran against it):**
+`backend/app/storage.py` (`LocalStorage` / `R2Storage`, `get_storage()`,
+`storage_range_response`, `storage_usage_summary`,
+`check_storage_capacity`); writers in `backend/app/uploads.py`
+(`store_upload`, `store_final_file`, `finalize_upload`); `/media`
+routes in `backend/app/main.py` (`serve_media`, `serve_bulk_media`,
+`_serve_logical`); `R2_*` settings in `backend/app/config.py`
+(`STORAGE_BACKEND`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+`R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_STORAGE_LIMIT_BYTES`
+default 10 GB); `STORAGE_BACKEND=r2` in
+`deploy/free-render/render.yaml`; `boto3==1.44.19` in
+`backend/requirements.txt`. Live R2-path e2e remains untested (no
+account/credentials yet); the R2 backend is covered by stubbed pytest
+(see §17) and the live restart-persistence check is test 10 above.
+
+**Not run:** tests 10 and 12 (reasons in the table). No commit or push
+was made in this task; APK was not rebuilt.

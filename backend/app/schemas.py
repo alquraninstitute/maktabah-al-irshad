@@ -66,6 +66,9 @@ class UploadedFileOut(BaseModel):
     linked_title: str | None = None
     linked_status: str | None = None
     unused: bool = True
+    # Resolved logical path ('uploads/<dir>/<file>') — enriched, not
+    # stored. The admin UI uses it for preview/download.
+    file_path: str | None = None
 
 
 class AdminActivityOut(BaseModel):
